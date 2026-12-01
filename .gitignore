@@ -3,3 +3,5 @@ projects/
 *.mp4
 *.webm
 .DS_Store
+!public/samples/*.mp4
+!public/samples/*.webm
