@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SnapEdit — frame-perfect render of a code film to MP4.
-// Usage: node render.js <film-name> [--fps 30] [--out out.mp4]
+// Usage: node render.js <film-name> [--fps 30] [--from 0] [--to <duration>] [--out out.mp4]
 // Needs: ffmpeg, plus Playwright or Puppeteer (npm i -D playwright && npx playwright install chromium).
 // The browser export (Export → Render video) needs neither; use this for exact, offline renders.
 
@@ -12,6 +12,7 @@ const args = process.argv.slice(2);
 const film = args.find(a => !a.startsWith('--')) || 'example';
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const fpsArg = Number(opt('fps', 0));
+const fromArg = Number(opt('from', 0)), toArg = opt('to', null);
 const out = path.resolve(opt('out', `${film}.mp4`));
 
 const filmFile = [path.join(process.cwd(), 'films', film, 'film.html'), path.join(__dirname, 'films', film, 'film.html')]
@@ -39,17 +40,18 @@ async function launch() {
       w: +window.filmWidth || (c && c.width) || 1920, h: +window.filmHeight || (c && c.height) || 1080 };
   });
   const fps = fpsArg || meta.fps;
-  const total = Math.ceil(meta.duration * fps);
+  const t0 = Math.max(0, fromArg), t1 = Math.min(meta.duration, toArg == null ? meta.duration : Number(toArg));
+  const total = Math.ceil((t1 - t0) * fps);
   await (page.setViewportSize ? page.setViewportSize({ width: meta.w, height: meta.h }) : page.setViewport({ width: meta.w, height: meta.h }));
   await page.addStyleTag({ content: 'html,body{margin:0!important;overflow:hidden!important;background:#000} canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important}' });
 
-  console.log(`Rendering "${film}" — ${meta.w}×${meta.h}, ${meta.duration}s @ ${fps}fps (${total} frames)`);
-  const ff = spawn('ffmpeg', ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
+  console.log(`Rendering "${film}" — ${meta.w}×${meta.h}, ${t0}s–${t1}s @ ${fps}fps (${total} frames)`);
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out],
     { stdio: ['pipe', 'ignore', 'inherit'] });
 
   for (let i = 0; i < total; i++) {
-    await page.evaluate(t => window.renderOut(t), i / fps);
+    await page.evaluate(t => window.renderOut(t), t0 + i / fps);
     const png = await page.screenshot({ type: 'png' });
     if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once('drain', r));
     if (i % fps === 0) process.stdout.write(`\r  ${Math.round((i / total) * 100)}%`);

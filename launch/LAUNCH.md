@@ -1,9 +1,11 @@
 # SnapEdit launch kit
 
-Two versions of the launch video, plus copy for X/Twitter.
+Launch videos in two styles and two formats, plus copy for X/Twitter.
 
 | File | Format | Use it for |
 |---|---|---|
+| `snapedit-demo-16x9.mp4` | 1920×1080, ~45s | **Main launch post.** Real dashboard recording with smooth camera zooms |
+| `snapedit-demo-9x16.mp4` | 1080×1920, ~45s | Reels, TikTok, Shorts, X on mobile |
 | `snapedit-launch-16x9.mp4` | 1920×1080, 26s | X/Twitter timeline, YouTube, LinkedIn, the README |
 | `snapedit-launch-9x16.mp4` | 1080×1920, 26s | Reels, TikTok, Shorts, X on mobile |
 
@@ -15,7 +17,34 @@ npm run render -- launch-vertical  --out launch/vertical-silent.mp4
 # then add the soundtrack (see "Sound" below)
 ```
 
-## Storyboard (both formats, 26s)
+## The demo (screen-recording style)
+
+The motion-design hook and snap logo open, then the real SnapEdit dashboard plays as a screen recording. The camera glides in on each thing as it happens, then the end card closes.
+
+| Beat | Camera | Label |
+|---|---|---|
+| Welcome screen → Try the sample | dialog, then the whole dashboard | Edit reels in your browser |
+| Auto-captions → Generate | Text panel → dialog → timeline as caption bars land | Auto-captions in one click · Every word, timed to your voice |
+| Playback | tight on the preview, words lighting up | Words light up as you speak |
+| Remove silences | button → striped pauses on the timeline → shorter timeline | Pauses found and marked · Shorter. Captions stay in sync. |
+| Claude notes | notes panel while three notes are typed → Send → Claude dialog | Leave notes for Claude as you watch · Works with Claude on any plan |
+| Live sync | notes panel as Claude's edit lands and every note ticks off | ✓ Claude ticks each note off |
+| Export | Export button → render dialog → done | Export an MP4 and post |
+
+How it's made (`launch/demo/`):
+1. `capture.js` drives the real app with Playwright at 2× resolution, frame by frame, and logs the cursor, clicks and a marker (with the element's on-screen box) for every beat.
+2. `compose.py` is the camera. A critically damped spring eases the camera between markers with no jumps, then adds a slow push-in once each move settles. It also draws the cursor and click ripples, the rounded window on cream and the labels. 16:9 frames the whole dashboard; 9:16 crops tighter and puts big headlines on top.
+3. `build.sh` runs it all: recording → camera → hook and end card from the launch film → soundtrack with a click on every real click → crossfaded final cut.
+
+```bash
+launch/demo/build.sh            # rebuilds both videos into launch/
+```
+
+To change the story, edit the steps in `capture.js` (each `mark()` is a camera beat with its label). To change how the camera moves, edit `target_for()` in `compose.py`.
+
+Note: in this recording the speech-to-text step uses the sample's own word timings, because the build machine can't download the speech model. The captions it shows are what the real feature produces for that clip.
+
+## Storyboard: motion-design film (both formats, 26s)
 
 | Time | Scene | On screen |
 |---|---|---|
@@ -51,7 +80,7 @@ Tips: start talking in the first frame, keep the cursor slow, and run the export
 
 ## Posts for X/Twitter
 
-**Post 1: launch (attach the 16:9 video)**
+**Post 1: launch (attach `snapedit-demo-16x9.mp4`)**
 
 > I used to lose whole evenings to captioning a single reel. Typing every word, nudging every timestamp, cutting every "um" by hand.
 >
@@ -61,7 +90,7 @@ Tips: start talking in the first frame, keep the cursor slow, and run the export
 >
 > Try it free → hizzypm.github.io/snapedit
 
-**Post 2: the Claude angle (attach the 9:16 video)**
+**Post 2: the Claude angle (attach `snapedit-demo-9x16.mp4` or the 26s motion film)**
 
 > I edit with a running list of fixes in my head. "Cut that pause at 1:23." "Speed up 2:10 to 2:40." Most of it gets forgotten by the time I'm back at the timeline.
 >

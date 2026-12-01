@@ -6,3 +6,4 @@ projects/
 !public/samples/*.mp4
 !public/samples/*.webm
 !launch/snapedit-launch-*.mp4
+!launch/snapedit-demo-*.mp4
