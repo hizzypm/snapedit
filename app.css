@@ -91,8 +91,7 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
   background: var(--surface); flex: none;
 }
 .brand { display: flex; align-items: center; gap: 9px; }
-.logo svg { width: 26px; height: 26px; display: block; }
-.logo rect { fill: var(--ink); } .logo path { fill: var(--bg); }
+.logo { width: 30px; height: 30px; display: block; border-radius: 8px; border: 1px solid var(--line-strong); background: #000; }
 .wordmark { font-weight: 800; font-size: 17px; letter-spacing: -.02em; }
 .tabs { display: flex; gap: 2px; background: var(--surface-2); padding: 3px; border-radius: 999px; }
 .tab { border: 0; background: transparent; padding: 5px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; color: var(--muted); }
