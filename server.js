@@ -105,7 +105,7 @@ async function handleApi(req, res, parts) {
     return send(res, 200, { app: 'SnapEdit', version: VERSION, server: true, ffmpeg: HAS_FFMPEG });
   }
 
-  if (a === 'films' && req.method === 'GET') return send(res, 200, listDirs(FILMS_DIR));
+  if (a === 'films' && req.method === 'GET') return send(res, 200, listDirs(FILMS_DIR).filter(n => fs.existsSync(path.join(FILMS_DIR, n, 'film.html'))));
 
   if (a === 'projects' && !b && req.method === 'GET') {
     return send(res, 200, listDirs(PROJECTS_DIR).filter(n => fs.existsSync(path.join(PROJECTS_DIR, n, 'project.json'))));

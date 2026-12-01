@@ -5,3 +5,4 @@ projects/
 .DS_Store
 !public/samples/*.mp4
 !public/samples/*.webm
+!launch/snapedit-launch-*.mp4

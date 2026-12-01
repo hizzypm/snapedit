@@ -49,6 +49,10 @@ With **Claude Code**, skip step 3: open Claude Code in this folder and say *"app
 
 `Space` play · `←/→` one frame · `Shift+←/→` one second · `S` split · `T` caption · `N` note for Claude · `Shift+N` point at frame · `⌫` delete · `⌘/Ctrl+Z` undo · `⌘/Ctrl+Shift+Z` redo · `⌘/Ctrl+D` duplicate
 
+## Launch films
+
+`films/launch-landscape` (16:9) and `films/launch-vertical` (9:16) are SnapEdit's own launch video, written as code. One script (`films/launch/launch.js`) lays itself out for any canvas size, so motion designs work in both formats. The rendered videos and posting copy are in [`launch/`](launch/LAUNCH.md).
+
 ## Code film contract
 
 ```js
