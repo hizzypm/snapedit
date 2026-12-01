@@ -29,7 +29,10 @@ The running editor polls this file and reloads the preview on every save, so edi
       "words": [ { "w": "Day", "s": 0.1, "e": 0.4 } ] } // karaoke word timings (seconds on the final video)
   ],
   "music": { "src": "media/song.mp3", "name": "song.mp3", "start": 0, "in": 0, "volume": 0.8 },
-  "notes": [ { "id": "n1", "time": 2.3, "x": 0.45, "y": 0.6, "text": "make this bigger" } ]
+  "notes": [                    // the user's to-do list for Claude
+    { "id": "n1", "time": 2.3, "end": null, "x": 0.45, "y": 0.6, "text": "make this bigger", "status": "open" },
+    { "id": "n2", "time": null, "end": null, "x": null, "y": null, "text": "use warmer colors", "status": "open" } // general
+  ]
 }
 ```
 
@@ -40,7 +43,8 @@ Rules:
 - Fonts: sans | display | serif | rounded | mono. Weights: 400 | 700 | 900. `size` is in pixels on the project's frame width.
 - In 9:16, keep important text between y = 0.1 and y = 0.8, away from the app UI.
 - Auto-captions (`"auto": true`) carry `words`. If you change a caption's `text`, update its `words` to match, or the highlight turns off for that caption.
-- `notes` are the user's requests. Remove each one once it's handled.
+- `notes` are the user's requests: `time` (and optional `end` for a range) in seconds on the final video, or `null` for the whole video; `x`/`y` when they pointed at a spot. When you finish one, set its `status` to `"done"`. Don't delete notes; the user checks them off in the app, which announces how many you finished.
+- `clips[].src` may be `samples/<name>` (bundled sample media in `public/samples/`).
 
 ## 2. Code films: edit `films/<name>/film.html`
 

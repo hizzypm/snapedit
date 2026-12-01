@@ -8,7 +8,9 @@ SnapEdit is a small, dependency-free video editor for short-form video (Reels, T
 
 - **Reel editor:** drop in videos, photos and music, then trim, split and reorder clips. Add animated captions (pop, fade, slide, typewriter, word-by-word), drag them right on the video, and export 9:16, 4:5, 1:1 or 16:9.
 - **Preview before render:** the preview *is* the renderer. Export records exactly what you watched, so there are no surprises.
-- **Claude hand-off on any plan:** pin notes on frames ("make this bigger", at 2.3s), copy one brief, and paste it into Claude (free, Pro, Max, Team, Desktop or Code). Paste Claude's reply back and it applies, with undo.
+- **Auto-captions:** speech-to-text runs privately in your browser (Whisper). Words light up as they're spoken, in four styles.
+- **Remove silences:** finds the pauses in your talking and cuts them. Captions and notes stay in sync.
+- **Claude notes:** while you watch, type fixes as they come up ("1:23 cut the um", "2:10-2:40 speed this up", or point at a spot on the frame). They pile up as a to-do list, and you send them all to Claude at once. It works with long videos too. Claude ticks each note off as it's done. Works with Claude on any plan (Free, Pro, Max, Team, Desktop or Code). Paste Claude's reply back and it applies, with undo.
 - **Live sync with Claude Code:** projects are plain JSON on disk. When Claude Code edits `projects/<name>/project.json`, the preview updates by itself.
 - **Code films:** Claude can also write whole videos as web pages (`films/<name>/film.html`). Scrub them frame by frame, circle problems, and render.
 
@@ -37,15 +39,15 @@ The `public/` folder is a complete static app. Host it anywhere (GitHub Pages, N
 
 ## Working with Claude
 
-1. Pause on a frame, press **N** and click the thing you want changed. Type the note.
-2. Click **Claude → Copy brief**. Paste it into any Claude chat.
-3. Paste Claude's JSON reply into **Paste Claude's reply → Apply**. Press ⌘/Ctrl+Z if you don't like it.
+1. Watch your video. Whenever something needs fixing, press **N** and type it. The playhead time is attached, or start with your own time or range: `1:23 …`, `1:02:10-1:02:40 …`. **Shift+N** lets you point at a spot on the frame.
+2. Click **Send N notes to Claude → Copy brief**. Paste it into any Claude chat.
+3. Paste Claude's JSON reply into **Paste Claude's reply → Apply**. Claude marks the notes it finished as done. Press ⌘/Ctrl+Z if you don't like a change.
 
 With **Claude Code**, skip step 3: open Claude Code in this folder and say *"apply my SnapEdit notes in projects/my-reel"*. The preview refreshes as soon as the file is saved. `CLAUDE.md` explains the project format to Claude.
 
 ## Keyboard
 
-`Space` play · `←/→` one frame · `Shift+←/→` one second · `S` split · `T` caption · `N` pin note · `⌫` delete · `⌘/Ctrl+Z` undo · `⌘/Ctrl+Shift+Z` redo · `⌘/Ctrl+D` duplicate
+`Space` play · `←/→` one frame · `Shift+←/→` one second · `S` split · `T` caption · `N` note for Claude · `Shift+N` point at frame · `⌫` delete · `⌘/Ctrl+Z` undo · `⌘/Ctrl+Shift+Z` redo · `⌘/Ctrl+D` duplicate
 
 ## Code film contract
 

@@ -57,6 +57,8 @@ async function copyText(text) {
 // ======================================================================
 let SERVER = false, FFMPEG = false;
 const localMedia = new Map(); // 'local:xyz' -> blob: URL (static mode)
+const CAN_MP4 = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
+const SITE_URL = 'hizzypm.github.io/snapedit';
 
 // ======================================================================
 // Theme
@@ -93,6 +95,7 @@ const PRESETS = {
   hook: { text: 'Wait for it…', size: 96, weight: 900, font: 'display', caps: true, color: '#ffd60a', stroke: 8, y: 0.2, anim: 'words' }
 };
 
+function sortNotes(list) { return list.sort((a, b) => (a.time == null ? -1 : a.time) - (b.time == null ? -1 : b.time)); }
 function newProject(name) {
   return { version: 1, name, aspect: '9:16', width: 1080, height: 1920, fps: 30, background: '#0a0a0a',
     clips: [], texts: [], music: null, notes: [] };
@@ -116,8 +119,10 @@ function normalize(p, name) {
     else delete x.words;
     return x;
   });
-  out.notes = (Array.isArray(out.notes) ? out.notes : []).map(n => ({ id: n.id || uid(), time: +n.time || 0,
-    x: n.x == null ? null : +n.x, y: n.y == null ? null : +n.y, text: String(n.text || '') }));
+  const optNum = v => (v == null || v === '' || isNaN(+v) ? null : +v);
+  out.notes = (Array.isArray(out.notes) ? out.notes : []).map(n => ({ id: n.id || uid(), time: optNum(n.time), end: optNum(n.end),
+    x: optNum(n.x), y: optNum(n.y), text: String(n.text || ''), status: n.status === 'done' ? 'done' : 'open' }));
+  sortNotes(out.notes);
   if (out.music && out.music.src) {
     out.music = Object.assign({ name: 'music', start: 0, in: 0, volume: 0.8, duration: null }, out.music);
   } else out.music = null;
@@ -146,6 +151,7 @@ function mediaUrl(src) {
   if (!src) return '';
   if (src.startsWith('local:')) return localMedia.get(src) || '';
   if (/^(https?:|blob:|data:)/.test(src)) return src;
+  if (src.startsWith('samples/')) return /\.\w+$/.test(src) ? src : src + (CAN_MP4 ? '.mp4' : '.webm');
   return `projects/${encodeURIComponent(projectName)}/${src.split('/').map(encodeURIComponent).join('/')}`;
 }
 const findText = id => P.texts.find(t => t.id === id);
@@ -202,9 +208,11 @@ async function pollDisk() {
       try {
         const next = normalize(JSON.parse(text), projectName);
         checkpoint();
+        const before = openNotes().length;
         P = next; if (sel && !selected()) sel = null;
         changed(true, false);
-        toast('Updated from project.json — preview refreshed');
+        const fixed = before - openNotes().length;
+        toast(fixed > 0 ? `✓ Claude finished ${fixed} note${fixed > 1 ? 's' : ''} — preview updated` : 'Updated from project.json — preview refreshed');
       } catch { toast('project.json changed but is not valid JSON yet'); }
     }
   } catch {}
@@ -373,6 +381,7 @@ function fitBox(stage, box, w, h) {
 
 function draw() {
   const W = P.width, H = P.height;
+  if (exporting && T > duration()) { drawEndCard(T - duration()); return; }
   ctx.globalAlpha = 1; ctx.fillStyle = P.background; ctx.fillRect(0, 0, W, H);
   const a = activeAt(T);
   if (a) drawMedia(getEl(a.c), a.c, W, H);
@@ -522,7 +531,7 @@ function drawOverlay() {
     }
   }
   for (const n of P.notes) {
-    if (n.x == null || Math.abs(n.time - T) > 0.35) continue;
+    if (n.x == null || n.time == null || n.status === 'done' || T < n.time - 0.35 || T > (n.end ?? n.time) + 0.35) continue;
     const x = n.x * W, y = n.y * H, r = 22 * u / 2;
     octx.lineWidth = 2.5 * u; octx.strokeStyle = '#b4532a'; octx.fillStyle = 'rgba(180,83,42,.18)';
     octx.beginPath(); octx.arc(x, y, r * 2.4, 0, Math.PI * 2); octx.fill(); octx.stroke();
@@ -553,7 +562,7 @@ function pause() {
 function tick(now) {
   if (!playing) return;
   T += Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
-  const D = duration();
+  const D = exporting ? exportDur : duration();
   if (T >= D) { T = D; draw(); updateClock(); pause(); if (exporting) finishExport(); return; }
   syncMedia(); draw(); updateClock();
   if (exporting) setExportProgress(T / D);
@@ -561,6 +570,7 @@ function tick(now) {
 }
 function updateClock() {
   $('#time-display').textContent = `${fmt(T)} / ${fmt(duration())}`;
+  if (attachTime) { const c = $('#note-time'), v = '@ ' + fmtNote(T); if (c.textContent !== v) c.textContent = v; }
   $('#tl-playhead').style.left = T * pps + 'px';
   if (playing) {
     const sc = $('#tl-scroll'), x = T * pps;
@@ -571,7 +581,7 @@ function updateClock() {
 // ======================================================================
 // Timeline
 // ======================================================================
-let pps = 60;
+let pps = 60, silencePreview = [];
 function renderTimeline() {
   const D = duration(), sc = $('#tl-scroll');
   pps = Math.max(30, (sc.clientWidth - 24) / Math.max(D, 1));
@@ -581,10 +591,11 @@ function renderTimeline() {
   const step = steps.find(s => s * pps >= 56) || 60;
   let ticks = '';
   for (let s = 0; s <= D + 1e-6; s += step) ticks += `<div class="tl-tick" style="left:${s * pps}px">${s >= 60 ? fmt(s).replace(/\.\d+$/, '') : round(s, 2) + 's'}</div>`;
-  for (const n of P.notes) ticks += `<div class="tl-note" style="left:${n.time * pps}px"></div>`;
+  for (const n of P.notes) if (n.time != null) ticks += `<div class="tl-note ${n.status === 'done' ? 'done' : ''}" style="left:${n.time * pps}px" title="${esc(n.text)}"></div>`;
   $('#tl-ruler').innerHTML = ticks;
 
-  $('#track-video').innerHTML = layout().map(r => item('clip', r.c.id, r.start, r.end, (r.c.kind === 'image' ? '▣ ' : '▶ ') + r.c.name)).join('');
+  $('#track-video').innerHTML = layout().map(r => item('clip', r.c.id, r.start, r.end, (r.c.kind === 'image' ? '▣ ' : '▶ ') + r.c.name)).join('') +
+    silencePreview.map(([a, b]) => `<div class="tl-cut" style="left:${a * pps}px;width:${Math.max(2, (b - a) * pps)}px"></div>`).join('');
 
   // Text lanes so overlapping captions stay visible.
   const lanes = [];
@@ -672,10 +683,10 @@ $('#tl-content').addEventListener('pointerdown', e => {
 let noteMode = false;
 function setNoteMode(on) {
   noteMode = on; $('#note-mode').classList.toggle('on', on);
-  $('#note-mode').textContent = on ? 'Click the preview…' : '＋ Pin note';
+  $('#note-mode').textContent = on ? 'Click the video…' : '⌖ Point';
   $('#canvas-box').classList.toggle('note-mode', on);
 }
-$('#note-mode').onclick = () => setNoteMode(!noteMode);
+$('#note-mode').onclick = () => { pause(); setNoteMode(!noteMode); };
 
 function canvasPoint(e) {
   const r = overlay.getBoundingClientRect();
@@ -685,8 +696,9 @@ overlay.addEventListener('pointerdown', async e => {
   const p = canvasPoint(e);
   if (noteMode) {
     pause(); setNoteMode(false);
-    const text = await ask(`Note at ${fmt(T)}`, '', 'Pin note');
-    if (text) { checkpoint(); P.notes.push({ id: uid(), time: round(T, 2), x: round(p.nx, 3), y: round(p.ny, 3), text }); P.notes.sort((a, b) => a.time - b.time); changed(true); }
+    const typed = $('#note-input').value.trim();
+    const text = typed || await ask(`What should Claude change here? (${fmtNote(T)})`, '', 'Add note');
+    if (text) { addNote(text, { x: round(p.nx, 3), y: round(p.ny, 3), forceTime: true }); $('#note-input').value = ''; }
     return;
   }
   const hit = [...P.texts].reverse().find(t => t._box && p.x >= t._box.x0 && p.x <= t._box.x1 && p.y >= t._box.y0 && p.y <= t._box.y1);
@@ -798,7 +810,7 @@ function renderInspector() {
       ${field('Frame rate', seg('project', 'fps', P.fps, [[24, '24'], [30, '30'], [60, '60']]))}
       <div class="kbd-help">
         <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> frame · <kbd>⇧</kbd>+arrows 1s<br>
-        <kbd>S</kbd> split · <kbd>T</kbd> add caption · <kbd>N</kbd> pin note<br>
+        <kbd>S</kbd> split · <kbd>T</kbd> caption · <kbd>N</kbd> note for Claude · <kbd>⇧N</kbd> point at frame<br>
         <kbd>⌫</kbd> delete · <kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>⌘/Ctrl</kbd>+<kbd>D</kbd> duplicate
       </div>
       <p class="muted small">Select a clip or caption on the timeline or preview to edit it. Drag captions right on the video.</p>`;
@@ -894,19 +906,85 @@ function splitAtPlayhead() {
 }
 
 // ======================================================================
-// Notes
+// Claude notes: a to-do list of changes, each tied to a time, a range or the whole video
 // ======================================================================
+let noteFilter = 'open', attachTime = true;
+function fmtNote(t) {
+  if (t == null) return 'General';
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  const ss = (sec < 10 ? '0' : '') + (Math.round(sec * 10) / 10).toFixed(sec % 1 ? 1 : 0);
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+const fmtRange = n => (n.time == null ? 'General' : fmtNote(n.time) + (n.end != null ? '–' + fmtNote(n.end) : ''));
+function parseTs(str) {
+  str = str.replace(/^@/, '').trim();
+  if (/s$/i.test(str)) return parseFloat(str);
+  return str.split(':').reduce((acc, p) => acc * 60 + parseFloat(p), 0);
+}
+// "1:23 cut this", "1:02:03-1:02:30 tighten", "@45s louder", "12.5s–14s remove"
+const TS = String.raw`@?(?:\d{1,2}:)?\d{1,2}:\d{2}(?:\.\d+)?|@?\d+(?:\.\d+)?s`;
+const TS_RE = new RegExp(`^\\s*(${TS})(?:\\s*(?:-|–|to)\\s*(${TS}))?[\\s,:—-]+`, 'i');
+function addNote(raw, { x = null, y = null, forceTime = false } = {}) {
+  let text = raw.trim(), time = null, end = null;
+  const m = text.match(TS_RE);
+  if (m) { time = parseTs(m[1]); end = m[2] ? parseTs(m[2]) : null; text = text.slice(m[0].length).trim(); }
+  else if (attachTime || forceTime) time = round(T, 2);
+  if (!text) return;
+  if (end != null && end < time) [time, end] = [end, time];
+  checkpoint();
+  P.notes.push({ id: uid(), time, end, x, y, text, status: 'open' });
+  sortNotes(P.notes);
+  if (noteFilter === 'done') noteFilter = 'open';
+  changed(true, false);
+  toast(`Note added${time != null ? ' at ' + fmtNote(time) : ''} · ${openNotes().length} open for Claude`);
+}
+const openNotes = () => P.notes.filter(n => n.status !== 'done');
 function renderNotes() {
   const list = $('#notes-list');
-  if (!P.notes.length) { list.innerHTML = '<div class="empty-list">Pause on a frame, press N (or ＋ Pin note) and click what should change. Notes go to Claude in one copy.</div>'; return; }
-  list.innerHTML = P.notes.map(n => `<div class="note" data-id="${n.id}"><span class="t">${fmt(n.time)}</span><span class="body">${esc(n.text)}</span><button class="x" data-del="${n.id}" title="Remove">✕</button></div>`).join('');
+  const open = openNotes().length, done = P.notes.length - open;
+  $('#notes-count').textContent = P.notes.length ? `${open} open · ${done} done` : '';
+  $$('#note-filter button').forEach(b => b.classList.toggle('on', b.dataset.v === noteFilter));
+  $('#send-notes').textContent = open ? `Send ${open} note${open > 1 ? 's' : ''} to Claude` : 'Send to Claude';
+  $('#claude-btn').textContent = open ? `Claude · ${open}` : 'Claude';
+  if (mode === 'film') $('#claude-btn').textContent = 'Copy notes for Claude';
+  const shown = P.notes.filter(n => noteFilter === 'all' || (noteFilter === 'done') === (n.status === 'done'));
+  if (!shown.length) {
+    list.innerHTML = `<div class="empty-list">${noteFilter === 'done' ? 'Nothing checked off yet.' : P.notes.length ? 'All caught up ✓' :
+      'Watch your video and write down every fix as you go. Each note keeps its timestamp (or type one: 1:23, 1:23-1:40). Send them all to Claude at once.'}</div>`;
+    return;
+  }
+  list.innerHTML = shown.map(n => `<div class="note ${n.status === 'done' ? 'done' : ''}" data-id="${n.id}">
+      <button class="check" data-toggle="${n.id}" title="${n.status === 'done' ? 'Reopen' : 'Mark done'}">✓</button>
+      <span class="main"><span class="t ${n.time == null ? 'general' : ''}">${fmtRange(n)}${n.x != null ? '<span class="pin" title="Points at a spot on the frame"> ⌖</span>' : ''}</span>
+      <span class="body">${esc(n.text)}</span></span>
+      <button class="x" data-del="${n.id}" title="Delete">✕</button></div>`).join('');
 }
 $('#notes-list').addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
-  if (del) { checkpoint(); P.notes = P.notes.filter(n => n.id !== del.dataset.del); changed(true); return; }
-  const n = e.target.closest('.note'); if (!n) return;
-  const note = P.notes.find(x => x.id === n.dataset.id); if (note) { pause(); setTime(note.time); }
+  if (del) { checkpoint(); P.notes = P.notes.filter(n => n.id !== del.dataset.del); changed(true, false); return; }
+  const tog = e.target.closest('[data-toggle]');
+  if (tog) { const n = P.notes.find(x => x.id === tog.dataset.toggle); if (n) { checkpoint(); n.status = n.status === 'done' ? 'open' : 'done'; changed(true, false); } return; }
+  const el = e.target.closest('.note'); if (!el) return;
+  const note = P.notes.find(x => x.id === el.dataset.id); if (note && note.time != null) { pause(); setTime(note.time); }
 });
+$('#notes-list').addEventListener('dblclick', async e => {
+  const el = e.target.closest('.note'); if (!el) return;
+  const note = P.notes.find(x => x.id === el.dataset.id); if (!note) return;
+  const text = await ask('Edit note', note.text, 'Save');
+  if (text) { checkpoint(); note.text = text; changed(false, false); }
+});
+$('#note-filter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { noteFilter = b.dataset.v; renderNotes(); } });
+$('#note-add').onclick = () => { const v = $('#note-input').value; if (v.trim()) { addNote(v); $('#note-input').value = ''; } else $('#note-input').focus(); };
+$('#note-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#note-add').click(); }
+  if (e.key === 'Escape') e.target.blur();
+});
+$('#note-time').onclick = () => { attachTime = !attachTime; updateNoteChip(); };
+function updateNoteChip() {
+  const c = $('#note-time'); c.classList.toggle('on', attachTime);
+  c.textContent = attachTime ? '@ ' + fmtNote(T) : 'No time';
+}
+$('#send-notes').onclick = () => $('#claude-btn').click();
 
 // ======================================================================
 // Uploads
@@ -955,15 +1033,16 @@ window.addEventListener('drop', e => {
 // Claude hand-off (works with any Claude plan: chat, Desktop, Code)
 // ======================================================================
 function reelBrief() {
-  const notes = P.notes.length
-    ? P.notes.map(n => `- ${n.time.toFixed(1)}s${n.x != null ? ` — at (${Math.round(n.x * 100)}% across, ${Math.round(n.y * 100)}% down)` : ''} — "${n.text}"`).join('\n')
+  const open = openNotes();
+  const notes = open.length
+    ? open.map(n => `- [${n.id}] ${fmtRange(n)}${n.x != null ? ` (at ${Math.round(n.x * 100)}% across, ${Math.round(n.y * 100)}% down)` : ''} → ${n.text}`).join('\n')
     : '- (write what you want changed here)';
   return `I'm editing a short video in SnapEdit. Please apply my notes.
 
 Project "${projectName}" — ${P.aspect}, ${P.width}×${P.height}, ${round(duration(), 2)}s long.
 ${SERVER ? `If you can edit files (Claude Code), edit projects/${projectName}/project.json in the SnapEdit folder directly — the preview reloads on save. Otherwise, ` : ''}Reply with the complete updated project JSON in one \`\`\`json block.
 
-My notes (time on the final video → what to change):
+My notes (${open.length} open; time on the final video as m:ss, a range, or General → what to change):
 ${notes}
 
 How the JSON works:
@@ -972,7 +1051,7 @@ How the JSON works:
 - texts[].anim: none | fade | pop | slide | type | words | karaoke. bg: none | box | pill.
 - Auto-captions have "auto": true and "words": [{w, s, e}] (word + its start/end seconds). karaoke highlights the spoken word in hlColor; if you edit a caption's text, update its words to match. font: sans | display | serif | rounded | mono. weight: 400 | 700 | 900.
 - In 9:16, keep important text above y = 0.8 (app buttons cover the bottom).
-- Remove notes from notes[] once they're done.
+- When you finish a note, set its "status" to "done" in notes[] (don't delete it) so I can check your work. Leave notes you couldn't do as "open" and tell me why.
 
 Current project JSON:
 \`\`\`json
@@ -1036,7 +1115,7 @@ async function timelineAudio(onStep) {
   const total = videoLength();
   const out = new Float32Array(Math.ceil(total * SR));
   const cache = new Map();
-  let i = 0, heard = false;
+  let i = 0, heard = false; const covered = [];
   for (const r of L) {
     onStep(++i, L.length);
     let buf = cache.get(r.c.src);
@@ -1054,8 +1133,9 @@ async function timelineAudio(onStep) {
     node.start(0, r.c.in, r.end - r.start);
     const rendered = (await oc.startRendering()).getChannelData(0);
     out.set(rendered.subarray(0, Math.min(rendered.length, out.length - Math.round(r.start * SR))), Math.round(r.start * SR));
-    heard = true;
+    heard = true; covered.push([r.start, r.end]);
   }
+  timelineAudio.covered = covered;
   return heard ? out : null;
 }
 
@@ -1144,9 +1224,132 @@ $('#ac-run').onclick = async () => {
 };
 
 // ======================================================================
+// Remove silences: detect quiet pauses in the timeline audio and cut them out
+// ======================================================================
+const SIL_LEVELS = { gentle: { db: -45, min: 0.9, pad: 0.18 }, normal: { db: -38, min: 0.6, pad: 0.12 }, tight: { db: -32, min: 0.35, pad: 0.07 } };
+let silAudio = null, silCuts = [];
+function findSilences(audio, covered, { db, min, pad }) {
+  const SR = 16000, win = 320, thr = Math.pow(10, db / 20), cuts = [], total = audio.length / SR;
+  let runStart = null;
+  const n = Math.floor(audio.length / win);
+  for (let w = 0; w <= n; w++) {
+    let quiet = false;
+    if (w < n) { let sum = 0; for (let i = w * win; i < (w + 1) * win; i++) sum += audio[i] * audio[i]; quiet = Math.sqrt(sum / win) < thr; }
+    if (quiet && runStart == null) runStart = w;
+    if (!quiet && runStart != null) {
+      const a = runStart * win / SR, b = w * win / SR; runStart = null;
+      if (b - a < min) continue;
+      for (const [cs, ce] of covered) {
+        // Keep a little breathing room around speech, except at the very start and end of the video.
+        const s0 = Math.max(a, cs) + (a <= 1e-3 ? 0 : pad), e0 = Math.min(b, ce) - (b >= total - 1e-3 ? 0 : pad);
+        if (e0 - s0 >= 0.1) cuts.push([round(s0, 3), round(e0, 3)]);
+      }
+    }
+  }
+  return cuts;
+}
+function mapTime(t, cuts) { let d = 0; for (const [a, b] of cuts) { if (t >= b) d += b - a; else if (t > a) d += t - a; } return t - d; }
+function inCut(t, cuts) { return cuts.some(([a, b]) => t > a && t < b); }
+function applyCuts(cuts) {
+  checkpoint();
+  const clips = [];
+  for (const r of layout()) {
+    let pieces = [[r.start, r.end]];
+    for (const [a, b] of cuts) pieces = pieces.flatMap(([s, e]) => (b <= s || a >= e ? [[s, e]] : [[s, a], [b, e]].filter(([x, y]) => y - x > 0.05)));
+    pieces.forEach(([s, e], i) => clips.push({ ...r.c, id: i ? uid() : r.c.id, in: round(r.c.in + (s - r.start), 3), out: round(r.c.in + (e - r.start), 3) }));
+  }
+  P.clips = clips;
+  P.texts = P.texts.flatMap(t => {
+    if (t.words) {
+      const words = t.words.filter(w => !inCut((w.s + w.e) / 2, cuts)).map(w => ({ ...w, s: round(mapTime(w.s, cuts), 3), e: round(mapTime(w.e, cuts), 3) }));
+      if (!words.length) return [];
+      const matched = t.words.map(w => w.w).join(' ') === t.text.trim();
+      return [{ ...t, words, text: matched ? words.map(w => w.w).join(' ') : t.text, start: round(mapTime(t.start, cuts), 3), end: round(mapTime(t.end, cuts), 3) }];
+    }
+    const start = round(mapTime(t.start, cuts), 3), end = round(mapTime(t.end, cuts), 3);
+    return end - start < 0.05 ? [] : [{ ...t, start, end }];
+  });
+  P.notes.forEach(n => { if (n.time != null) n.time = round(mapTime(n.time, cuts), 2); if (n.end != null) n.end = round(mapTime(n.end, cuts), 2); });
+  if (P.music) P.music.start = round(mapTime(P.music.start, cuts), 3);
+  sel = null; T = mapTime(T, cuts); changed(true);
+}
+async function analyzeSilences() {
+  const lvl = SIL_LEVELS[$('#sil-level .on').dataset.v];
+  if (!silAudio) {
+    $('#sil-status').textContent = 'Listening for pauses…';
+    silAudio = await timelineAudio((i, n) => ($('#sil-status').textContent = `Reading audio from clip ${i} of ${n}…`));
+    silAudio = silAudio ? { audio: silAudio, covered: timelineAudio.covered } : { audio: null };
+  }
+  if (!silAudio.audio) { $('#sil-status').textContent = 'No audio found in your clips.'; return; }
+  silCuts = findSilences(silAudio.audio, silAudio.covered, lvl);
+  silencePreview = silCuts; renderTimeline();
+  const saved = silCuts.reduce((s, [a, b]) => s + b - a, 0);
+  $('#sil-apply').disabled = !silCuts.length;
+  $('#sil-status').textContent = silCuts.length
+    ? `Found ${silCuts.length} pause${silCuts.length > 1 ? 's' : ''} (striped on the timeline). Cutting them saves ${saved.toFixed(1)}s: ${fmtNote(round(duration(), 1))} → ${fmtNote(round(duration() - saved, 1))}.`
+    : 'No long pauses found. Try “Tight” to catch shorter ones.';
+}
+function closeSilence() { silencePreview = []; silAudio = null; renderTimeline(); if ($('#silence-dialog').open) $('#silence-dialog').close(); }
+$('#silence-btn').onclick = () => {
+  if (!P.clips.some(c => c.kind === 'video')) return toast('Add a video with talking first');
+  pause(); silAudio = null; $('#sil-apply').disabled = true;
+  $('#silence-dialog').showModal(); analyzeSilences();
+};
+$('#sil-level').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#sil-level button').forEach(x => x.classList.toggle('on', x === b)); analyzeSilences();
+});
+$('#sil-cancel').onclick = closeSilence;
+$('#silence-dialog').addEventListener('close', () => { silencePreview = []; renderTimeline(); });
+$('#sil-apply').onclick = () => {
+  const n = silCuts.length, saved = silCuts.reduce((s, [a, b]) => s + b - a, 0);
+  applyCuts(silCuts); closeSilence();
+  toast(`✂ Removed ${n} pause${n > 1 ? 's' : ''} · ${saved.toFixed(1)}s shorter (⌘/Ctrl+Z to undo)`);
+};
+
+// ======================================================================
+// Welcome + sample project
+// ======================================================================
+async function writeProject(name, json) {
+  if (SERVER) await fetch(`api/projects/${encodeURIComponent(name)}`, { method: 'PUT', body: json });
+  else { const all = store.get('projects', {}); all[name] = json; store.set('projects', all); }
+}
+async function openSample() {
+  const names = await listProjects();
+  if (!names.includes('sample')) {
+    const data = await (await fetch('samples/sample.json')).text();
+    await writeProject('sample', data);
+  }
+  await saveNow(); await openProject('sample');
+  toast('Sample loaded — press Space to play');
+}
+$('#welcome-sample').onclick = async () => { $('#welcome-dialog').close(); store.set('welcomed', true); await openSample(); };
+$('#welcome-upload').onclick = () => { $('#welcome-dialog').close(); store.set('welcomed', true); $('#file-input').click(); };
+$('#welcome-dialog').addEventListener('close', () => store.set('welcomed', true));
+$('#brand').onclick = () => $('#welcome-dialog').showModal();
+$('#brand').onkeydown = e => { if (e.key === 'Enter') $('#welcome-dialog').showModal(); };
+
+// ======================================================================
 // Export (records the real preview, so what you saw is what you get)
 // ======================================================================
-let exporting = false, recorder = null, chunks = [], exportMime = '';
+let exporting = false, recorder = null, chunks = [], exportMime = '', exportDur = 0;
+const END_CARD = 1.5;
+const logoImg = new Image(); logoImg.src = 'icons/logo-512.png';
+$('#endcard').checked = store.get('endcard', false);
+$('#endcard').onchange = e => store.set('endcard', e.target.checked);
+function drawEndCard(k) {
+  const W = P.width, H = P.height, a = clamp(k / 0.3, 0, 1);
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = '#f6f2ea'; ctx.fillRect(0, 0, W, H);
+  const s = Math.min(W, H) * 0.26, x = (W - s) / 2, y = H * 0.42 - s / 2 + (1 - easeOutCubic(a)) * 30;
+  ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, s, s, s * 0.22) : ctx.rect(x, y, s, s); ctx.clip();
+  if (logoImg.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, x, y, s, s); else { ctx.fillStyle = '#0a0a0a'; ctx.fill(); }
+  ctx.restore();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#0a0a0a';
+  ctx.font = `800 ${Math.round(W * 0.06)}px ${FONTS.sans}`; ctx.fillText('Made with SnapEdit', W / 2, y + s + W * 0.1);
+  ctx.fillStyle = '#8a847a'; ctx.font = `500 ${Math.round(W * 0.032)}px ${FONTS.sans}`; ctx.fillText(SITE_URL, W / 2, y + s + W * 0.17);
+  ctx.restore();
+}
 function pickMime() {
   // Prefer H.264 MP4 (plays everywhere). Otherwise WebM, which the local server converts to MP4 when ffmpeg exists.
   const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2',
@@ -1189,6 +1392,7 @@ async function exportReel() {
     const e = getEl(first.c);
     await new Promise(r => { if (e.readyState >= 2 && !e.seeking) r(); else { e.addEventListener('seeked', r, { once: true }); e.addEventListener('loadeddata', r, { once: true }); setTimeout(r, 3000); } });
   }
+  exportDur = duration() + ($('#endcard').checked ? END_CARD : 0);
   exporting = true; drawOverlay();
   recorder.start(250);
   exportStatus('Rendering…');
@@ -1237,7 +1441,7 @@ function setMode(m) {
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
   $('#reel-view').hidden = m !== 'reel'; $('#film-view').hidden = m !== 'film';
   $('#claude-btn').textContent = m === 'film' ? 'Copy notes for Claude' : 'Claude';
-  if (m === 'film') { pause(); loadFilmList(); } else { filmPause(); onResize(); }
+  if (m === 'film') { pause(); loadFilmList(); } else { filmPause(); onResize(); renderNotes(); }
 }
 $$('.tab').forEach(t => t.onclick = () => setMode(t.dataset.mode));
 
@@ -1389,7 +1593,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
   else if (e.key.toLowerCase() === 's') splitAtPlayhead();
   else if (e.key.toLowerCase() === 't') addText('caption');
-  else if (e.key.toLowerCase() === 'n') { pause(); setNoteMode(!noteMode); }
+  else if (e.key.toLowerCase() === 'n' && e.shiftKey) { pause(); setNoteMode(!noteMode); }
+  else if (e.key.toLowerCase() === 'n') { e.preventDefault(); pause(); $('#note-input').focus(); }
   else if (e.key === 'Escape') { setNoteMode(false); select(null); }
 });
 
@@ -1431,6 +1636,8 @@ window.addEventListener('beforeunload', () => { if (saveTimer) saveNow(); });
   const last = store.get('last', null);
   await openProject(names.includes(last) ? last : names[0] || 'my-first-reel');
   if (SERVER) setInterval(pollDisk, 1200);
+  if (!store.get('welcomed', false)) $('#welcome-dialog').showModal();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
 })();
