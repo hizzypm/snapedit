@@ -1,5 +1,7 @@
 # SnapEdit launch kit
 
+> **Next up:** the 60-second flagship promo. Brief, script, assets and a step-by-step plan are in [`promo60/HANDOFF.md`](promo60/HANDOFF.md).
+
 Launch videos in two styles and two formats, plus copy for X/Twitter.
 
 | File | Format | Use it for |
