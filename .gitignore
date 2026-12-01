@@ -1,0 +1,5 @@
+node_modules/
+projects/
+*.mp4
+*.webm
+.DS_Store

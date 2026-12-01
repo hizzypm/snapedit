@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SnapEdit</title>
+  <meta name="description" content="SnapEdit — edit reels in the browser, preview before you render, and hand edits to Claude.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0a'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23f6f2ea'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M12 9l12 7-12 7z"/></svg></span>
+      <span class="wordmark">SnapEdit</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-mode="reel" role="tab">Reel</button>
+      <button class="tab" data-mode="film" role="tab">Code film</button>
+    </nav>
+    <div class="top-actions">
+      <span id="sync-status" class="pill-status" title="Where your project is saved">—</span>
+      <button class="icon-btn" id="theme-btn" title="Toggle cream / black" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+      <button class="btn ghost" id="claude-btn">Claude</button>
+      <button class="btn primary" id="export-btn">Export</button>
+    </div>
+  </header>
+
+  <!-- ============ REEL EDITOR ============ -->
+  <main id="reel-view" class="workspace">
+    <aside class="panel left">
+      <section>
+        <div class="section-head">
+          <h3>Project</h3>
+        </div>
+        <div class="row">
+          <select id="project-select" title="Open project"></select>
+          <button class="icon-btn" id="new-project" title="New project">＋</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head"><h3>Media</h3></div>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="video/*,image/*,audio/*" multiple hidden>
+          <strong>Drop videos, photos or music</strong>
+          <span>or click to browse</span>
+        </label>
+        <div id="upload-progress" class="muted small"></div>
+      </section>
+
+      <section>
+        <div class="section-head"><h3>Text</h3></div>
+        <div class="preset-grid">
+          <button class="preset" data-preset="caption">Caption</button>
+          <button class="preset" data-preset="title">Title</button>
+          <button class="preset" data-preset="box">Boxed</button>
+          <button class="preset" data-preset="hook">Hook</button>
+        </div>
+      </section>
+
+      <section class="grow">
+        <div class="section-head">
+          <h3>Notes</h3>
+          <button class="link-btn" id="note-mode" title="Click the preview to pin a note (N)">＋ Pin note</button>
+        </div>
+        <div id="notes-list" class="notes"></div>
+      </section>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="canvas-box" id="canvas-box">
+          <canvas id="canvas"></canvas>
+          <canvas id="overlay"></canvas>
+          <div class="empty-hint" id="empty-hint">
+            <strong>Start a reel</strong>
+            <span>Drop a video here, or add a text preset.</span>
+          </div>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon-btn" id="to-start" title="Go to start (Home)">⏮</button>
+        <button class="icon-btn" id="step-back" title="Previous frame (←)">◀︎</button>
+        <button class="play" id="play-btn" title="Play / pause (Space)">▶</button>
+        <button class="icon-btn" id="step-fwd" title="Next frame (→)">▶︎</button>
+        <span class="time" id="time-display">0:00.00 / 0:00.00</span>
+        <span class="spacer"></span>
+        <select id="aspect-select" title="Format">
+          <option value="9:16">9:16 Reel</option>
+          <option value="4:5">4:5 Feed</option>
+          <option value="1:1">1:1 Square</option>
+          <option value="16:9">16:9 Wide</option>
+        </select>
+        <button class="icon-btn" id="split-btn" title="Split clip at playhead (S)">✂</button>
+        <button class="icon-btn" id="undo-btn" title="Undo (Ctrl/⌘+Z)">↶</button>
+        <button class="icon-btn" id="redo-btn" title="Redo (Ctrl/⌘+Shift+Z)">↷</button>
+      </div>
+      <div class="timeline" id="timeline">
+        <div class="tl-labels">
+          <div class="tl-label ruler-label"></div>
+          <div class="tl-label">Video</div>
+          <div class="tl-label" id="text-label">Text</div>
+          <div class="tl-label">Music</div>
+        </div>
+        <div class="tl-scroll" id="tl-scroll">
+          <div class="tl-content" id="tl-content">
+            <div class="tl-ruler" id="tl-ruler"></div>
+            <div class="tl-track" id="track-video"></div>
+            <div class="tl-track" id="track-text"></div>
+            <div class="tl-track" id="track-music"></div>
+            <div class="tl-playhead" id="tl-playhead"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel right" id="inspector"></aside>
+  </main>
+
+  <!-- ============ CODE FILM ============ -->
+  <main id="film-view" class="workspace film" hidden>
+    <aside class="panel left">
+      <section>
+        <div class="section-head"><h3>Film</h3></div>
+        <select id="film-select"></select>
+        <p class="muted small">Films are web pages in <code>films/&lt;name&gt;/film.html</code> that Claude writes. Preview every frame here before rendering.</p>
+      </section>
+      <section class="grow">
+        <div class="section-head">
+          <h3>Notes</h3>
+          <span class="muted small">Click the preview to pin</span>
+        </div>
+        <div id="film-notes" class="notes"></div>
+        <button class="btn full" id="film-copy">Copy notes for Claude</button>
+      </section>
+    </aside>
+    <section class="stage-wrap">
+      <div class="stage" id="film-stage">
+        <div class="canvas-box film-box" id="film-box">
+          <iframe id="film-frame" title="Film preview"></iframe>
+          <canvas id="film-overlay"></canvas>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon-btn" id="f-back" title="Previous frame">◀︎</button>
+        <button class="play" id="f-play">▶</button>
+        <button class="icon-btn" id="f-fwd" title="Next frame">▶︎</button>
+        <span class="time" id="f-time">0:00.00</span>
+        <input type="range" id="f-scrub" min="0" max="10" step="0.01" value="0">
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ DIALOGS ============ -->
+  <dialog id="ask-dialog" class="dialog">
+    <form method="dialog">
+      <h3 id="ask-title">Note</h3>
+      <textarea id="ask-input" rows="3"></textarea>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button value="ok" class="btn primary" id="ask-ok">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="claude-dialog" class="dialog wide">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h3>Edit with Claude</h3>
+        <button value="close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="muted" id="claude-mode-text"></p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-n">1</span>
+          <div>
+            <strong>Copy the brief</strong>
+            <p class="muted small">Your notes, the project and the format Claude should reply in. Works in Claude chat on any plan, Claude Desktop and Claude Code.</p>
+            <button type="button" class="btn primary" id="copy-brief">Copy brief for Claude</button>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-n">2</span>
+          <div>
+            <strong>Paste Claude's reply</strong>
+            <p class="muted small">Paste the JSON Claude sends back. Claude Code users can skip this: edits to <code id="project-path">project.json</code> show up live.</p>
+            <textarea id="claude-paste" rows="5" placeholder='{"version":1, ...}'></textarea>
+            <button type="button" class="btn" id="apply-paste">Apply to preview</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="export-dialog" class="dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h3>Export</h3>
+        <button value="close" class="icon-btn" aria-label="Close" id="export-close">✕</button>
+      </div>
+      <p class="muted small" id="export-info"></p>
+      <div class="progress"><div id="export-bar"></div></div>
+      <p class="small" id="export-status">Ready.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="export-json">Download project file</button>
+        <button type="button" class="btn primary" id="export-start">Render video</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

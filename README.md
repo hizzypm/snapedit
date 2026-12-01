@@ -1,33 +1,69 @@
-# Simple VideoHub
+# SnapEdit
 
-Minimal live-preview + notes tool for code-based films (Claude Code workflow).
+**Edit reels in your browser, preview every frame before you render, and hand edits to Claude.**
 
-## What it does
-- Live preview of films written as web pages (no render needed)
-- Click on frames to drop circles + add text notes
-- Copy notes in a format Claude can read and fix
-- Basic full render later
+SnapEdit is a small, dependency-free video editor for short-form video (Reels, TikTok, Shorts) that is built to work *with* Claude:
 
-## Run
+- **Reel editor:** drop in videos, photos and music, then trim, split and reorder clips. Add animated captions (pop, fade, slide, typewriter, word-by-word), drag them right on the video, and export 9:16, 4:5, 1:1 or 16:9.
+- **Preview before render:** the preview *is* the renderer. Export records exactly what you watched, so there are no surprises.
+- **Claude hand-off on any plan:** pin notes on frames ("make this bigger", at 2.3s), copy one brief, and paste it into Claude (free, Pro, Max, Team, Desktop or Code). Paste Claude's reply back and it applies, with undo.
+- **Live sync with Claude Code:** projects are plain JSON on disk. When Claude Code edits `projects/<name>/project.json`, the preview updates by itself.
+- **Code films:** Claude can also write whole videos as web pages (`films/<name>/film.html`). Scrub them frame by frame, circle problems, and render.
+
+## Run it
+
+You need [Node.js 18+](https://nodejs.org). Nothing to install.
+
 ```bash
-cd simple-videohub
-node server.js
+git clone https://github.com/hizzypm/snapedit.git
+cd snapedit
+npm start            # → http://localhost:7788
 ```
-Open http://127.0.0.1:7788
 
-## Film contract
-Your film HTML must expose:
+| Command | What it does |
+|---|---|
+| `npm start` | Editor on your computer, with projects saved to `./projects` |
+| `npm run share` | Same, but reachable from your phone on the same Wi-Fi (`http://<your-computer-ip>:7788`) |
+| `PORT=8080 npm start` | Use another port |
+| `npm run render -- example` | Frame-perfect MP4 of a code film (needs ffmpeg and `npm i -D playwright`) |
+
+**With ffmpeg installed**, every export is converted to H.264 MP4, which Instagram, TikTok, YouTube and iPhone all accept. Without it, the browser records MP4 where it can (Chrome 126+, Safari) and WebM otherwise.
+
+### No install: the browser-only version
+
+The `public/` folder is a complete static app. Host it anywhere (GitHub Pages, Netlify, Vercel or any web server) and share the link. In this mode your media never leaves your device, projects save in the browser, and the Claude hand-off works by copy and paste. This repo deploys it to GitHub Pages automatically (see `.github/workflows/pages.yml`).
+
+## Working with Claude
+
+1. Pause on a frame, press **N** and click the thing you want changed. Type the note.
+2. Click **Claude → Copy brief**. Paste it into any Claude chat.
+3. Paste Claude's JSON reply into **Paste Claude's reply → Apply**. Press ⌘/Ctrl+Z if you don't like it.
+
+With **Claude Code**, skip step 3: open Claude Code in this folder and say *"apply my SnapEdit notes in projects/my-reel"*. The preview refreshes as soon as the file is saved. `CLAUDE.md` explains the project format to Claude.
+
+## Keyboard
+
+`Space` play · `←/→` one frame · `Shift+←/→` one second · `S` split · `T` caption · `N` pin note · `⌫` delete · `⌘/Ctrl+Z` undo · `⌘/Ctrl+Shift+Z` redo · `⌘/Ctrl+D` duplicate
+
+## Code film contract
+
 ```js
-window.renderOut = (t) => { /* draw frame at time t */ }
-window.duration = 10; // seconds
-window.READY = true
+window.duration = 8;            // seconds
+window.fps = 30;                // optional
+window.renderOut = (t) => {};   // draw frame at time t (deterministic)
+window.READY = true;
 ```
 
-## Notes format sent to Claude
+Put a `<canvas>` in the page. Its size is the output size.
+
+## Project layout
+
 ```
-Video notes on "example":
-- 2.3s — circle at (45%, 60%) — "make the circle bigger"
-- 5.1s — "change subtitle color"
+server.js        zero-dependency local server (projects, media, live sync, MP4 convert)
+render.js        headless frame-by-frame renderer for code films
+public/          the app (index.html, app.css, app.js): works standalone
+films/           code films written by Claude
+projects/        your reels (git-ignored): project.json + media/
 ```
 
-Built as a focused starting point. Expand with MCP, partial renders, or sound as needed.
+MIT licensed.

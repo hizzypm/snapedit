@@ -1,8 +1,24 @@
 {
-  "name": "simple-videohub",
-  "version": "0.1.0",
+  "name": "snapedit",
+  "version": "1.0.0",
+  "description": "SnapEdit — edit reels in the browser, preview before you render, and hand edits to Claude.",
   "main": "server.js",
+  "bin": {
+    "snapedit": "server.js"
+  },
   "scripts": {
-    "start": "node server.js"
-  }
+    "start": "node server.js",
+    "share": "HOST=0.0.0.0 node server.js",
+    "render": "node render.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "server.js",
+    "render.js",
+    "public",
+    "films"
+  ],
+  "license": "MIT"
 }

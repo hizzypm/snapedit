@@ -2,46 +2,52 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Example Film</title>
+  <title>Example film</title>
   <style>
-    body { margin: 0; background: #0a0a0a; display: flex; align-items: center; justify-content: center; height: 100vh; }
-    canvas { background: #111; }
+    body { margin: 0; background: #000; display: flex; align-items: center; justify-content: center; height: 100vh; }
   </style>
 </head>
 <body>
-  <canvas id="c" width="960" height="540"></canvas>
+  <canvas id="c" width="1080" height="1920"></canvas>
   <script>
+    // SnapEdit film contract: renderOut(t) draws the frame at t seconds, the same every time.
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
     window.duration = 8;
+    window.fps = 30;
 
-    window.renderOut = function(t) {
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 960, 540);
+    const ease = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
-      // Animated circle
-      const x = 200 + Math.sin(t * 2) * 150;
-      const y = 270 + Math.cos(t * 1.5) * 80;
-      ctx.fillStyle = '#ff6b00';
+    window.renderOut = function (t) {
+      ctx.fillStyle = '#f6f2ea';
+      ctx.fillRect(0, 0, W, H);
+
+      // Orbiting dot
+      const x = W / 2 + Math.sin(t * 1.6) * 300;
+      const y = H * 0.42 + Math.cos(t * 1.2) * 160;
+      ctx.fillStyle = '#0a0a0a';
       ctx.beginPath();
-      ctx.arc(x, y, 60, 0, Math.PI * 2);
+      ctx.arc(x, y, 90, 0, Math.PI * 2);
       ctx.fill();
 
-      // Title text
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 48px system-ui';
+      // Title slides in
+      const k = ease(t / 0.8);
+      ctx.globalAlpha = k;
+      ctx.fillStyle = '#0a0a0a';
+      ctx.font = '900 120px Inter, Helvetica, Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Simple VideoHub Demo', 480, 120);
+      ctx.fillText('SnapEdit', W / 2, H * 0.18 + (1 - k) * 60);
+      ctx.globalAlpha = 1;
 
-      ctx.font = '24px system-ui';
-      ctx.fillStyle = '#aaa';
-      ctx.fillText('Time: ' + t.toFixed(2) + 's', 480, 420);
+      const sub = t < 3 ? 'Click me and leave a note' : t < 6 ? 'Claude fixes the code' : 'Then render once';
+      ctx.font = '600 56px Inter, Helvetica, Arial, sans-serif';
+      ctx.fillStyle = '#3a3733';
+      ctx.fillText(sub, W / 2, H * 0.72);
 
-      // Subtitle that changes
-      const sub = t < 3 ? 'Click me and leave a note' : t < 6 ? 'Claude will fix the code' : 'Then render once';
-      ctx.fillStyle = '#ffcc00';
-      ctx.font = '28px system-ui';
-      ctx.fillText(sub, 480, 480);
+      ctx.font = '500 36px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = '#8a847a';
+      ctx.fillText(t.toFixed(2) + 's', W / 2, H * 0.78);
     };
 
     window.READY = true;
