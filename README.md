@@ -1,3 +1,5 @@
+<p align="center"><img src="public/icons/logo-512.png" width="140" alt="SnapEdit logo"></p>
+
 # SnapEdit
 
 **Edit reels in your browser, preview every frame before you render, and hand edits to Claude.**
