@@ -55,6 +55,7 @@
 
       <section>
         <div class="section-head"><h3>Text</h3></div>
+        <button class="btn primary full auto-cap-btn" id="autocap-btn">✦ Auto-captions</button>
         <div class="preset-grid">
           <button class="preset" data-preset="caption">Caption</button>
           <button class="preset" data-preset="title">Title</button>
@@ -209,6 +210,62 @@
       <div class="dialog-actions">
         <button type="button" class="btn ghost" id="export-json">Download project file</button>
         <button type="button" class="btn primary" id="export-start">Render video</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="autocap-dialog" class="dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h3>Auto-captions</h3>
+        <button value="close" class="icon-btn" aria-label="Close" id="autocap-close">✕</button>
+      </div>
+      <p class="muted small">Turns the speech in your clips into timed captions. Runs privately in your browser: nothing is uploaded. The first run downloads a speech model (40–150 MB) once.</p>
+      <div class="field-row">
+        <label class="field"><span>Language</span>
+          <select id="ac-lang">
+            <option value="en-fast">English · fast</option>
+            <option value="en">English · accurate</option>
+            <option value="auto">Any language (auto)</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="pt">Portuguese</option>
+            <option value="it">Italian</option>
+            <option value="hi">Hindi</option>
+            <option value="ar">Arabic</option>
+            <option value="ja">Japanese</option>
+          </select>
+        </label>
+        <label class="field"><span>Words per caption</span>
+          <select id="ac-words">
+            <option value="1">1 · punchy</option>
+            <option value="3" selected>3 · reels</option>
+            <option value="5">5 · relaxed</option>
+            <option value="8">8 · subtitles</option>
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>Style</span>
+        <div class="seg" id="ac-style">
+          <button type="button" data-v="karaoke" class="on">Highlight</button>
+          <button type="button" data-v="bold">Bold</button>
+          <button type="button" data-v="box">Boxed</button>
+          <button type="button" data-v="clean">Subtitle</button>
+        </div>
+      </label>
+      <label class="field"><span>Position</span>
+        <div class="seg" id="ac-pos">
+          <button type="button" data-v="0.5">Middle</button>
+          <button type="button" data-v="0.66" class="on">Lower</button>
+          <button type="button" data-v="0.76">Bottom</button>
+        </div>
+      </label>
+      <div class="progress"><div id="ac-bar"></div></div>
+      <p class="small" id="ac-status">Replaces any earlier auto-captions. Undo with ⌘/Ctrl+Z.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="ac-clear">Remove auto-captions</button>
+        <button type="button" class="btn primary" id="ac-run">Generate captions</button>
       </div>
     </form>
   </dialog>

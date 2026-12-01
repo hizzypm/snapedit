@@ -120,6 +120,7 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
 }
 .dropzone:hover, .dropzone.over { border-color: var(--ink); }
 .dropzone strong { font-size: 13px; } .dropzone span { font-size: 12px; color: var(--muted); }
+.auto-cap-btn { margin: 0 0 8px; height: 38px; }
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .preset { height: 52px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; font-weight: 700; }
 .preset:hover { border-color: var(--ink); }
