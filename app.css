@@ -107,6 +107,7 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
 .panel.left { border-right: 1px solid var(--line); }
 .panel.right { border-left: 1px solid var(--line); }
 .panel section { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+#silence-btn { margin-top: 8px; }
 .panel section.grow { flex: 1; border-bottom: 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .section-head h3 { margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -239,3 +240,36 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
   .panel { overflow: visible; border: 0 !important; border-top: 1px solid var(--line) !important; }
   .transport { flex-wrap: wrap; }
 }
+
+/* ---------- Claude notes ---------- */
+.composer { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 8px; margin-bottom: 10px; }
+.composer textarea { border: 0; background: transparent; padding: 2px 2px 6px; resize: none; box-shadow: none !important; }
+.composer-bar { display: flex; align-items: center; gap: 6px; }
+.composer-bar .spacer { flex: 1; }
+.chip { height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font: 600 11px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.sm { height: 28px; padding: 0 12px; font-size: 12px; }
+.note-filter { margin-bottom: 8px; }
+.note .check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); cursor: pointer; flex: none; font-size: 10px; color: transparent; display: grid; place-items: center; padding: 0; margin-top: 1px; }
+.note .check:hover { border-color: var(--ink); color: var(--muted); }
+.note.done .check { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.note.done .body { color: var(--muted); text-decoration: line-through; }
+.note .t.general { color: var(--muted); }
+.note .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.note .main .t { padding-top: 0; }
+.note .pin { color: var(--note); font-size: 11px; margin-left: 4px; }
+.tl-note.done { background: var(--line-strong); }
+.tl-cut { position: absolute; top: 3px; bottom: 3px; background: repeating-linear-gradient(135deg, rgba(180,83,42,.55) 0 4px, rgba(180,83,42,.25) 4px 8px); border-radius: 4px; pointer-events: none; z-index: 2; }
+.check-row { gap: 8px; }
+
+/* ---------- welcome ---------- */
+.dialog.welcome { width: min(480px, calc(100vw - 32px)); text-align: center; }
+.dialog.welcome form { align-items: center; padding: 30px 26px 22px; gap: 14px; }
+.welcome-logo { border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.welcome h2 { margin: 4px 0 0; font-size: 26px; letter-spacing: -.03em; line-height: 1.15; }
+.welcome p { max-width: 360px; }
+.welcome-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.welcome-pills span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+.welcome-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.welcome-actions .btn { height: 42px; padding: 0 20px; }
+.brand { cursor: pointer; }

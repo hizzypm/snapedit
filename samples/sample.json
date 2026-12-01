@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "name": "sample",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "background": "#f6f2ea",
+  "clips": [
+    {
+      "id": "demo",
+      "kind": "video",
+      "src": "samples/demo",
+      "name": "SnapEdit sample",
+      "in": 0,
+      "out": 15.755,
+      "duration": 15.755,
+      "volume": 1,
+      "fit": "cover"
+    }
+  ],
+  "texts": [
+    {
+      "id": "c0",
+      "auto": true,
+      "text": "Hey.",
+      "start": 0.4,
+      "end": 0.75,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "Hey.",
+          "s": 0.4,
+          "e": 0.72
+        }
+      ]
+    },
+    {
+      "id": "c1",
+      "auto": true,
+      "text": "This is SnapEdit.",
+      "start": 0.75,
+      "end": 2.19,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "This",
+          "s": 0.75,
+          "e": 1.07
+        },
+        {
+          "w": "is",
+          "s": 1.1,
+          "e": 1.29
+        },
+        {
+          "w": "SnapEdit.",
+          "s": 1.31,
+          "e": 1.94
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "auto": true,
+      "text": "Drop in your",
+      "start": 3.32,
+      "end": 4.24,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "Drop",
+          "s": 3.32,
+          "e": 3.63
+        },
+        {
+          "w": "in",
+          "s": 3.67,
+          "e": 3.86
+        },
+        {
+          "w": "your",
+          "s": 3.88,
+          "e": 4.2
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "auto": true,
+      "text": "video, and get",
+      "start": 4.24,
+      "end": 5.3,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "video,",
+          "s": 4.24,
+          "e": 4.68
+        },
+        {
+          "w": "and",
+          "s": 4.73,
+          "e": 4.99
+        },
+        {
+          "w": "get",
+          "s": 5.02,
+          "e": 5.27
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "auto": true,
+      "text": "captions automatically.",
+      "start": 5.3,
+      "end": 7.14,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "captions",
+          "s": 5.3,
+          "e": 5.87
+        },
+        {
+          "w": "automatically.",
+          "s": 5.94,
+          "e": 6.89
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "auto": true,
+      "text": "Leave notes for",
+      "start": 8.3,
+      "end": 9.33,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "Leave",
+          "s": 8.3,
+          "e": 8.65
+        },
+        {
+          "w": "notes",
+          "s": 8.69,
+          "e": 9.04
+        },
+        {
+          "w": "for",
+          "s": 9.08,
+          "e": 9.31
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "auto": true,
+      "text": "Claude, right on",
+      "start": 9.33,
+      "end": 10.43,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "Claude,",
+          "s": 9.33,
+          "e": 9.8
+        },
+        {
+          "w": "right",
+          "s": 9.85,
+          "e": 10.2
+        },
+        {
+          "w": "on",
+          "s": 10.24,
+          "e": 10.41
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "auto": true,
+      "text": "the frame.",
+      "start": 10.43,
+      "end": 11.35,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "the",
+          "s": 10.43,
+          "e": 10.67
+        },
+        {
+          "w": "frame.",
+          "s": 10.69,
+          "e": 11.1
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "auto": true,
+      "text": "Then export, and",
+      "start": 12.45,
+      "end": 13.76,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "Then",
+          "s": 12.45,
+          "e": 12.79
+        },
+        {
+          "w": "export,",
+          "s": 12.83,
+          "e": 13.39
+        },
+        {
+          "w": "and",
+          "s": 13.45,
+          "e": 13.73
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "auto": true,
+      "text": "post it.",
+      "start": 13.76,
+      "end": 14.67,
+      "x": 0.5,
+      "y": 0.66,
+      "size": 76,
+      "font": "sans",
+      "weight": 900,
+      "color": "#ffffff",
+      "hlColor": "#ffd60a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 8,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": true,
+      "anim": "karaoke",
+      "words": [
+        {
+          "w": "post",
+          "s": 13.76,
+          "e": 14.11
+        },
+        {
+          "w": "it.",
+          "s": 14.15,
+          "e": 14.42
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "text": "SnapEdit",
+      "start": 0,
+      "end": 2.6,
+      "x": 0.5,
+      "y": 0.12,
+      "size": 110,
+      "font": "sans",
+      "weight": 900,
+      "color": "#0a0a0a",
+      "align": "center",
+      "bg": "none",
+      "bgColor": "#0a0a0a",
+      "stroke": 0,
+      "strokeColor": "#000000",
+      "shadow": false,
+      "caps": false,
+      "anim": "slide"
+    }
+  ],
+  "music": null,
+  "notes": [
+    {
+      "id": "n1",
+      "time": 1.2,
+      "end": null,
+      "x": 0.5,
+      "y": 0.12,
+      "text": "Make the title a bit bigger",
+      "status": "open"
+    },
+    {
+      "id": "n2",
+      "time": null,
+      "end": null,
+      "x": null,
+      "y": null,
+      "text": "Try the remove-silences tool: there are long pauses between sentences",
+      "status": "open"
+    }
+  ]
+}

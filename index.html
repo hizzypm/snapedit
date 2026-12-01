@@ -8,13 +8,23 @@
   <link rel="icon" type="image/png" href="icons/favicon-64.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0a0a0a">
-  <meta property="og:title" content="SnapEdit">
-  <meta property="og:image" content="icons/logo-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hizzypm.github.io/snapedit/">
+  <meta property="og:title" content="SnapEdit — edit reels in your browser">
+  <meta property="og:description" content="Auto-captions, notes for Claude and one-click export. Free, private, no sign-up.">
+  <meta property="og:image" content="https://hizzypm.github.io/snapedit/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SnapEdit — edit reels in your browser">
+  <meta name="twitter:description" content="Auto-captions, notes for Claude and one-click export. Free, private, no sign-up.">
+  <meta name="twitter:image" content="https://hizzypm.github.io/snapedit/og.png">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <div class="brand" id="brand" title="About SnapEdit" role="button" tabindex="0">
       <img class="logo" src="icons/logo-512.png" alt="" width="30" height="30">
       <span class="wordmark">SnapEdit</span>
     </div>
@@ -51,6 +61,7 @@
           <span>or click to browse</span>
         </label>
         <div id="upload-progress" class="muted small"></div>
+        <button class="btn full" id="silence-btn">✂ Remove silences</button>
       </section>
 
       <section>
@@ -66,10 +77,25 @@
 
       <section class="grow">
         <div class="section-head">
-          <h3>Notes</h3>
-          <button class="link-btn" id="note-mode" title="Click the preview to pin a note (N)">＋ Pin note</button>
+          <h3>Claude notes</h3>
+          <span class="muted small" id="notes-count"></span>
+        </div>
+        <div class="composer">
+          <textarea id="note-input" rows="2" placeholder="Ask Claude… e.g. “1:23 cut the um”"></textarea>
+          <div class="composer-bar">
+            <button type="button" class="chip on" id="note-time" title="Attach the playhead time. Or start your note with a time like 1:23 or 1:23-1:40.">@ 0:00</button>
+            <button type="button" class="chip" id="note-mode" title="Click the video to point at something (Shift+N)">⌖ Point</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn primary sm" id="note-add">Add</button>
+          </div>
+        </div>
+        <div class="seg note-filter" id="note-filter">
+          <button type="button" data-v="open" class="on">Open</button>
+          <button type="button" data-v="done">Done</button>
+          <button type="button" data-v="all">All</button>
         </div>
         <div id="notes-list" class="notes"></div>
+        <button class="btn primary full" id="send-notes">Send to Claude</button>
       </section>
     </aside>
 
@@ -206,6 +232,7 @@
       </div>
       <p class="muted small" id="export-info"></p>
       <div class="progress"><div id="export-bar"></div></div>
+      <label class="row small check-row"><input type="checkbox" id="endcard"> Add a 1.5s “Made with SnapEdit” end card</label>
       <p class="small" id="export-status">Ready.</p>
       <div class="dialog-actions">
         <button type="button" class="btn ghost" id="export-json">Download project file</button>
@@ -267,6 +294,44 @@
         <button type="button" class="btn ghost" id="ac-clear">Remove auto-captions</button>
         <button type="button" class="btn primary" id="ac-run">Generate captions</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="silence-dialog" class="dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h3>Remove silences</h3>
+        <button value="close" class="icon-btn" aria-label="Close" id="silence-close">✕</button>
+      </div>
+      <p class="muted small">Finds the quiet pauses between what you say and cuts them out. Captions and notes move with the edit. Pauses are marked on the timeline before anything changes.</p>
+      <label class="field"><span>How much to cut</span>
+        <div class="seg" id="sil-level">
+          <button type="button" data-v="gentle">Gentle</button>
+          <button type="button" data-v="normal" class="on">Normal</button>
+          <button type="button" data-v="tight">Tight</button>
+        </div>
+      </label>
+      <p class="small" id="sil-status">Looking for pauses…</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="sil-cancel">Cancel</button>
+        <button type="button" class="btn primary" id="sil-apply" disabled>Remove pauses</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="welcome-dialog" class="dialog welcome">
+    <form method="dialog">
+      <img src="icons/logo-512.png" alt="" class="welcome-logo" width="84" height="84">
+      <h2>Edit reels in your browser.</h2>
+      <p class="muted">Auto-captions, notes for Claude, one-click export. Free, private, nothing to install. Your videos never leave your device.</p>
+      <div class="welcome-pills">
+        <span>✦ Auto-captions</span><span>✂ Remove silences</span><span>◎ Notes for Claude</span><span>⇩ MP4 export</span>
+      </div>
+      <div class="welcome-actions">
+        <button type="button" class="btn primary" id="welcome-sample">Try the sample</button>
+        <button type="button" class="btn" id="welcome-upload">Start with my video</button>
+      </div>
+      <button value="close" class="link-btn muted">or just look around →</button>
     </form>
   </dialog>
 
