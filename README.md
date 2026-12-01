@@ -33,7 +33,7 @@ npm start            # → http://localhost:7788
 
 ### No install: the browser-only version
 
-The `public/` folder is a complete static app. Host it anywhere (GitHub Pages, Netlify, Vercel or any web server) and share the link. In this mode your media never leaves your device, projects save in the browser, and the Claude hand-off works by copy and paste. This repo deploys it to GitHub Pages automatically (see `.github/workflows/pages.yml`).
+The `public/` folder is a complete static app. Host it anywhere (GitHub Pages, Netlify, Vercel or any web server) and share the link. In this mode your media never leaves your device, projects save in the browser, and the Claude hand-off works by copy and paste. Live at **https://hizzypm.github.io/snapedit/**. It updates automatically on every push to `main` (see `.github/workflows/pages.yml`).
 
 ## Working with Claude
 
