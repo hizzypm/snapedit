@@ -84,7 +84,7 @@ const SWATCHES = ['#ffffff', '#0a0a0a', '#f6f2ea', '#ffd60a', '#ff453a', '#30d15
 const TEXT_DEFAULTS = {
   text: 'Text', start: 0, end: 3, x: 0.5, y: 0.5, size: 72, font: 'sans', weight: 800, color: '#ffffff',
   align: 'center', bg: 'none', bgColor: '#0a0a0a', stroke: 0, strokeColor: '#000000', shadow: false,
-  caps: false, anim: 'pop'
+  caps: false, anim: 'pop', hlColor: '#ffd60a'
 };
 const PRESETS = {
   caption: { text: 'Your caption here', size: 64, weight: 800, stroke: 6, y: 0.72, anim: 'pop' },
@@ -112,6 +112,8 @@ function normalize(p, name) {
   out.texts = (Array.isArray(out.texts) ? out.texts : []).map(t => {
     const x = Object.assign({}, TEXT_DEFAULTS, t, { id: t.id || uid() });
     x.start = Math.max(0, +x.start || 0); x.end = Math.max(x.start + 0.1, +x.end || x.start + 3);
+    if (Array.isArray(x.words)) x.words = x.words.filter(w => w && w.w).map(w => ({ w: String(w.w), s: +w.s || 0, e: +w.e || 0 }));
+    else delete x.words;
     return x;
   });
   out.notes = (Array.isArray(out.notes) ? out.notes : []).map(n => ({ id: n.id || uid(), time: +n.time || 0,
@@ -419,7 +421,22 @@ function drawText(L, W, H) {
   ctx.save();
   ctx.font = `${L.weight} ${L.size}px ${FONTS[L.font] || FONTS.sans}`;
   ctx.textBaseline = 'middle';
-  const lines = wrapLines(ctx, text, W * 0.86);
+  // Karaoke: word-level timings highlight the word being spoken (only while the text still matches the words).
+  const kara = L.anim === 'karaoke' && Array.isArray(L.words) && L.words.length &&
+    L.words.map(w => w.w).join(' ') === String(L.text).trim();
+  if (L.anim === 'karaoke') alpha = Math.min(clamp(age / 0.1, 0, 1), 1);
+  let lines, lineIdx = null;
+  if (kara) {
+    const ws = L.words.map(w => (L.caps ? w.w.toUpperCase() : w.w));
+    lineIdx = []; let cur = [];
+    ws.forEach((w, i) => {
+      const test = [...cur.map(j => ws[j]), w].join(' ');
+      if (cur.length && ctx.measureText(test).width > W * 0.86) { lineIdx.push(cur); cur = []; }
+      cur.push(i);
+    });
+    if (cur.length) lineIdx.push(cur);
+    lines = lineIdx.map(ix => ix.map(i => ws[i]).join(' '));
+  } else lines = wrapLines(ctx, text, W * 0.86);
   const lh = L.size * 1.18, pad = L.size * 0.32;
   const widths = lines.map(l => ctx.measureText(l).width);
   const bw = Math.max(...widths, 1) + pad * 2, bh = lines.length * lh + pad * 1.2;
@@ -439,6 +456,32 @@ function drawText(L, W, H) {
   }
   ctx.textAlign = L.align;
   if (L.shadow) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = L.size * 0.3; ctx.shadowOffsetY = L.size * 0.06; }
+
+  if (kara) {
+    let active = -1;
+    L.words.forEach((w, i) => { if (T >= w.s - 0.02) active = i; });
+    lineIdx.forEach((ix, li) => {
+      const y = cy - ((lines.length - 1) * lh) / 2 + li * lh;
+      const lw = ctx.measureText(lines[li]).width, space = ctx.measureText(' ').width;
+      let x = L.align === 'left' ? cx : L.align === 'right' ? cx - lw : cx - lw / 2;
+      ctx.textAlign = 'left';
+      for (const i of ix) {
+        const word = L.caps ? L.words[i].w.toUpperCase() : L.words[i].w;
+        const ww = ctx.measureText(word).width, on = i === active;
+        ctx.save();
+        if (on) { const k = 1 + 0.08 * clamp(1 - (T - L.words[i].s) / 0.15, 0, 1); ctx.translate(x + ww / 2, y); ctx.scale(k, k); ctx.translate(-(x + ww / 2), -y); }
+        if (L.stroke > 0) {
+          ctx.save(); ctx.shadowColor = 'transparent'; ctx.lineJoin = 'round';
+          ctx.lineWidth = L.stroke * 2; ctx.strokeStyle = L.strokeColor; ctx.strokeText(word, x, y); ctx.restore();
+        }
+        ctx.fillStyle = on ? L.hlColor : L.color; ctx.fillText(word, x, y);
+        ctx.restore();
+        x += ww + space;
+      }
+    });
+    ctx.restore();
+    return;
+  }
 
   let charsLeft = reveal, wordsLeft = revealWords;
   lines.forEach((line, i) => {
@@ -703,7 +746,9 @@ function renderInspector() {
         <label class="row small"><input type="checkbox" data-k="text" data-p="caps" ${o.caps ? 'checked' : ''}> ALL CAPS</label>
         <label class="row small"><input type="checkbox" data-k="text" data-p="shadow" ${o.shadow ? 'checked' : ''}> Shadow</label>
       </div>
-      ${field('Animation', select_('text', 'anim', o.anim, [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['slide', 'Slide up'], ['type', 'Typewriter'], ['words', 'Word by word']]))}
+      ${field('Animation', select_('text', 'anim', o.anim, [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['slide', 'Slide up'], ['type', 'Typewriter'], ['words', 'Word by word'], ...(o.words ? [['karaoke', 'Highlight spoken word']] : [])]))}
+      ${o.anim === 'karaoke' ? field('Highlight color', swatches('text', 'hlColor', o.hlColor || '#ffd60a')) : ''}
+      ${o.anim === 'karaoke' && o.words && o.words.map(w => w.w).join(' ') !== o.text.trim() ? '<p class="muted small">Text was edited, so word highlighting is off for this caption.</p>' : ''}
       <div class="field-row">
         ${field('Start (s)', num('text', 'start', o.start, 0.05, 0))}
         ${field('End (s)', num('text', 'end', o.end, 0.05, 0))}
@@ -924,7 +969,8 @@ ${notes}
 How the JSON works:
 - clips[] play back to back. Each clip shows source seconds in → out. Keep every id and src as they are; don't invent media files.
 - texts[] are captions on top: start/end are seconds on the final video; x/y are 0–1 (center of the text); size is pixels on a ${P.width}px-wide frame.
-- texts[].anim: none | fade | pop | slide | type | words. bg: none | box | pill. font: sans | display | serif | rounded | mono. weight: 400 | 700 | 900.
+- texts[].anim: none | fade | pop | slide | type | words | karaoke. bg: none | box | pill.
+- Auto-captions have "auto": true and "words": [{w, s, e}] (word + its start/end seconds). karaoke highlights the spoken word in hlColor; if you edit a caption's text, update its words to match. font: sans | display | serif | rounded | mono. weight: 400 | 700 | 900.
 - In 9:16, keep important text above y = 0.8 (app buttons cover the bottom).
 - Remove notes from notes[] once they're done.
 
@@ -955,6 +1001,146 @@ $('#apply-paste').onclick = () => {
     checkpoint(); P = next; sel = null; changed(true);
     $('#claude-dialog').close(); toast('Claude\'s edit applied — ⌘/Ctrl+Z to undo');
   } catch (err) { toast('That JSON has an error: ' + err.message, 4000); }
+};
+
+// ======================================================================
+// Auto-captions (Whisper in a Web Worker, fully in the browser)
+// ======================================================================
+const AC_STYLES = {
+  karaoke: { anim: 'karaoke', size: 76, weight: 900, color: '#ffffff', hlColor: '#ffd60a', stroke: 8, caps: true, bg: 'none' },
+  bold: { anim: 'pop', size: 76, weight: 900, color: '#ffffff', stroke: 8, caps: true, bg: 'none' },
+  box: { anim: 'pop', size: 58, weight: 800, color: '#0a0a0a', bg: 'box', bgColor: '#f6f2ea', stroke: 0 },
+  clean: { anim: 'fade', size: 48, weight: 700, color: '#ffffff', bg: 'box', bgColor: 'rgba(0,0,0,0.6)', stroke: 0 }
+};
+let acWorker = null, acBusy = false;
+const acSeg = id => $(`#${id} .on`).dataset.v;
+['ac-style', 'ac-pos'].forEach(id => $(`#${id}`).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
+}));
+$('#autocap-btn').onclick = () => {
+  $('#ac-bar').style.width = '0%';
+  $('#ac-status').textContent = P.texts.some(t => t.auto) ? 'Generating again replaces the current auto-captions. Undo with ⌘/Ctrl+Z.' : 'Your captions appear on the timeline when done. Undo with ⌘/Ctrl+Z.';
+  $('#autocap-dialog').showModal();
+};
+$('#autocap-dialog').addEventListener('cancel', e => { if (acBusy) e.preventDefault(); });
+$('#autocap-close').onclick = e => { if (acBusy) { e.preventDefault(); toast('Still listening… one moment'); } };
+$('#ac-clear').onclick = () => {
+  if (!P.texts.some(t => t.auto)) return toast('No auto-captions to remove');
+  checkpoint(); P.texts = P.texts.filter(t => !t.auto); sel = null; changed(true); toast('Auto-captions removed');
+};
+
+// Mix the timeline's clip audio into one 16 kHz mono track, aligned to the final video's time.
+async function timelineAudio(onStep) {
+  const SR = 16000, L = layout().filter(r => r.c.kind === 'video' && r.c.volume > 0);
+  const total = videoLength();
+  const out = new Float32Array(Math.ceil(total * SR));
+  const cache = new Map();
+  let i = 0, heard = false;
+  for (const r of L) {
+    onStep(++i, L.length);
+    let buf = cache.get(r.c.src);
+    if (buf === undefined) {
+      try {
+        const data = await (await fetch(mediaUrl(r.c.src))).arrayBuffer();
+        buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(data);
+      } catch { buf = null; }
+      cache.set(r.c.src, buf);
+    }
+    if (!buf) continue;
+    const len = Math.max(1, Math.round((r.end - r.start) * SR));
+    const oc = new OfflineAudioContext(1, len, SR);
+    const node = oc.createBufferSource(); node.buffer = buf; node.connect(oc.destination);
+    node.start(0, r.c.in, r.end - r.start);
+    const rendered = (await oc.startRendering()).getChannelData(0);
+    out.set(rendered.subarray(0, Math.min(rendered.length, out.length - Math.round(r.start * SR))), Math.round(r.start * SR));
+    heard = true;
+  }
+  return heard ? out : null;
+}
+
+// Group words into short captions: break on word count, length, pauses and sentence ends.
+function groupWords(words, maxWords) {
+  const maxChars = maxWords <= 1 ? 99 : maxWords * 7;
+  const groups = []; let cur = [];
+  for (const w of words) {
+    const prev = cur[cur.length - 1];
+    const len = cur.map(x => x.w).join(' ').length + 1 + w.w.length;
+    if (cur.length && (cur.length >= maxWords || len > maxChars || w.s - prev.e > 0.6 || /[.!?…]$/.test(prev.w))) { groups.push(cur); cur = []; }
+    cur.push(w);
+  }
+  if (cur.length) groups.push(cur);
+  return groups.map((g, i) => {
+    const next = groups[i + 1];
+    const start = g[0].s;
+    let end = g[g.length - 1].e + 0.25;
+    if (next) end = Math.min(end, next[0].s);
+    return { start: round(start, 3), end: round(Math.max(end, start + 0.2), 3), words: g };
+  });
+}
+
+function applyCaptions(words, opts) {
+  const style = AC_STYLES[opts.style] || AC_STYLES.karaoke;
+  const clean = words.map(w => ({ w: w.w.replace(/\s+/g, ' ').trim(), s: round(w.s, 3), e: round(Math.max(w.e, w.s + 0.05), 3) })).filter(w => w.w);
+  const caps = groupWords(clean, opts.maxWords);
+  checkpoint();
+  P.texts = P.texts.filter(t => !t.auto);
+  for (const c of caps) {
+    P.texts.push(Object.assign({}, TEXT_DEFAULTS, style, {
+      id: uid(), auto: true, text: c.words.map(w => w.w).join(' '), start: c.start, end: c.end, x: 0.5, y: opts.y,
+      words: opts.style === 'karaoke' ? c.words : undefined
+    }));
+  }
+  sel = null; changed(true);
+  return caps.length;
+}
+
+function runWhisper(audio, model, language) {
+  return new Promise((resolve, reject) => {
+    if (!acWorker) acWorker = new Worker('captions-worker.js', { type: 'module' });
+    const files = {};
+    acWorker.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'progress') {
+        files[m.file] = [m.loaded, m.total];
+        const [l, t] = Object.values(files).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
+        $('#ac-bar').style.width = Math.round(10 + 50 * l / t) + '%';
+        $('#ac-status').textContent = `Downloading speech model (first time only)… ${Math.round(100 * l / t)}%`;
+      } else if (m.type === 'status') {
+        $('#ac-status').textContent = m.text;
+        if (m.text.startsWith('Listening')) $('#ac-bar').style.width = '70%';
+      } else if (m.type === 'done') resolve(m.words);
+      else if (m.type === 'error') reject(new Error(m.message));
+    };
+    acWorker.onerror = e => { reject(new Error(e.message || 'The caption engine could not start. Check your internet connection.')); acWorker = null; };
+    acWorker.postMessage({ audio, model, language }, [audio.buffer]);
+  });
+}
+
+$('#ac-run').onclick = async () => {
+  if (acBusy) return;
+  if (!P.clips.some(c => c.kind === 'video')) return ($('#ac-status').textContent = 'Add a video with someone talking first.');
+  const lang = $('#ac-lang').value;
+  const model = lang === 'en-fast' ? 'Xenova/whisper-tiny.en' : lang === 'en' ? 'Xenova/whisper-base.en' : 'Xenova/whisper-base';
+  const language = ['en-fast', 'en', 'auto'].includes(lang) ? null : lang;
+  const opts = { style: acSeg('ac-style'), y: +acSeg('ac-pos'), maxWords: +$('#ac-words').value };
+  acBusy = true; pause();
+  $('#ac-run').disabled = $('#ac-clear').disabled = true;
+  try {
+    const audio = await timelineAudio((i, n) => { $('#ac-status').textContent = `Reading audio from clip ${i} of ${n}…`; $('#ac-bar').style.width = Math.round(10 * i / n) + '%'; });
+    if (!audio) throw new Error('Couldn\'t read any audio from your clips.');
+    const words = await runWhisper(audio, model, language);
+    if (!words.length) throw new Error('No speech found in your clips.');
+    const n = applyCaptions(words, opts);
+    $('#ac-bar').style.width = '100%';
+    $('#ac-status').textContent = `Done: ${n} captions from ${words.length} words. Click any caption to fix a word.`;
+    toast(`✦ ${n} captions added`);
+    setTimeout(() => $('#autocap-dialog').open && $('#autocap-dialog').close(), 900);
+  } catch (err) {
+    $('#ac-status').textContent = err.message;
+  } finally {
+    acBusy = false; $('#ac-run').disabled = $('#ac-clear').disabled = false;
+  }
 };
 
 // ======================================================================

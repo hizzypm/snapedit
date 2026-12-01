@@ -24,7 +24,9 @@ The running editor polls this file and reloads the preview on every save, so edi
       "size": 64, "font": "sans", "weight": 800, "color": "#ffffff",
       "align": "center", "bg": "none", "bgColor": "#0a0a0a",
       "stroke": 6, "strokeColor": "#000000", "shadow": false, "caps": false,
-      "anim": "pop" }            // none | fade | pop | slide | type | words
+      "anim": "pop",             // none | fade | pop | slide | type | words | karaoke
+      "auto": true, "hlColor": "#ffd60a",              // auto-captions only
+      "words": [ { "w": "Day", "s": 0.1, "e": 0.4 } ] } // karaoke word timings (seconds on the final video)
   ],
   "music": { "src": "media/song.mp3", "name": "song.mp3", "start": 0, "in": 0, "volume": 0.8 },
   "notes": [ { "id": "n1", "time": 2.3, "x": 0.45, "y": 0.6, "text": "make this bigger" } ]
@@ -37,6 +39,7 @@ Rules:
 - Keep `id`s stable. New items need a new short unique id.
 - Fonts: sans | display | serif | rounded | mono. Weights: 400 | 700 | 900. `size` is in pixels on the project's frame width.
 - In 9:16, keep important text between y = 0.1 and y = 0.8, away from the app UI.
+- Auto-captions (`"auto": true`) carry `words`. If you change a caption's `text`, update its `words` to match, or the highlight turns off for that caption.
 - `notes` are the user's requests. Remove each one once it's handled.
 
 ## 2. Code films: edit `films/<name>/film.html`
