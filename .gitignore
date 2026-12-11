@@ -7,3 +7,4 @@ projects/
 !public/samples/*.webm
 !launch/snapedit-launch-*.mp4
 !launch/snapedit-demo-*.mp4
+__pycache__/
