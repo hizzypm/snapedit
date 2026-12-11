@@ -1,0 +1,349 @@
+{
+ "folder_id": "149yF5QhD_EO9GmQ_ANlePOmjzlEUHW1H",
+ "note": "The user's own SFX library on Google Drive (sorted by them into folders). Preferred over Ai33pro for these types; Ai33pro fills the rest.",
+ "files": [
+  {
+   "id": "1GHGqDjOcfoyeF9bElHlI1Grn2wXbeG4F",
+   "folder": "Clicks",
+   "title": "Click hit",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "1_hWCKfY80plxmEr7OTnYmmI78AP7wTHB",
+   "folder": "Clicks",
+   "title": "ui-click-97915",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "1Quk053r90IP2099b3nVBAC6x7jfz4bg7",
+   "folder": "Clicks",
+   "title": "DA Digital Click 6",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "1qu0awZj6Ce4EINcWGQOdishqRZ_U-6tZ",
+   "folder": "Clicks",
+   "title": "middle-gear",
+   "type": "ratchet",
+   "mode": "one"
+  },
+  {
+   "id": "1dGEnQWuAq8RZ2acTQQmDZDevvIEV1Su2",
+   "folder": "Clicks",
+   "title": "SCH Click 2",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "14U_wpL_soMXEW1cAU_O7bF2mj3hvH_1r",
+   "folder": "Clicks",
+   "title": "ui-click-deep",
+   "type": "thud",
+   "mode": "one"
+  },
+  {
+   "id": "1eowEVEL0hjhvKMYHnOPoUhDJgSDKV5Fc",
+   "folder": "Clicks",
+   "title": "Click wav",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "1VNcLfJdEi8wT_VnOO5atfGLndA3ewMFL",
+   "folder": "Clicks",
+   "title": "Click (4) wav",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "1iTvaYHm3BXeMQ-GGqV7-knH04wPwJypw",
+   "folder": "Clicks",
+   "title": "Metal click",
+   "type": "ratchet",
+   "mode": "one"
+  },
+  {
+   "id": "1MLfu-Mt1bwjy-OTg8CVdEKVay60gukKx",
+   "folder": "Clicks",
+   "title": "Clock",
+   "type": "tick",
+   "mode": "slice"
+  },
+  {
+   "id": "1Jxk6V-Nm2A5NdxsvCZVeztIq2P3kA6K5",
+   "folder": "Clicks",
+   "title": "Crank metal",
+   "type": "ratchet",
+   "mode": "one"
+  },
+  {
+   "id": "1-0VqYyxeyxTI_oIEzKSQXREkHT7q02Gb",
+   "folder": "Clicks",
+   "title": "minimal-pop-click",
+   "type": "click",
+   "mode": "one"
+  },
+  {
+   "id": "1E5F7MEzFV5AMkCRqDqeqQwVnnBaHtvvk",
+   "folder": "Whoosh",
+   "title": "FIRE WHOOSH",
+   "type": "whoosh",
+   "mode": "one"
+  },
+  {
+   "id": "1Il1NUxOh5dhfHIQP3biQlq5CSHLXkgNh",
+   "folder": "Whoosh",
+   "title": "Short Deep Dry",
+   "type": "whoosh",
+   "mode": "one"
+  },
+  {
+   "id": "1Sr9FRlu4-3ccgW-I2vWBP9QyFbpgAXje",
+   "folder": "Whoosh",
+   "title": "whoosh3",
+   "type": "whoosh",
+   "mode": "one"
+  },
+  {
+   "id": "1l5yCLWtXBd5S_Fq-8owliu4OztDhYfE2",
+   "folder": "Whoosh",
+   "title": "epic-whoosh",
+   "type": "whoosh",
+   "mode": "one"
+  },
+  {
+   "id": "1TRXOZltdFGPjmUbglXNzWdBGmmhq7X0J",
+   "folder": "Whoosh",
+   "title": "fast-small-sweep",
+   "type": "swoosh",
+   "mode": "one"
+  },
+  {
+   "id": "1q8KLlLZsihmAlTeaHR3JXNP1DdJJs-vR",
+   "folder": "Whoosh",
+   "title": "whoosh-end",
+   "type": "whoosh",
+   "mode": "one"
+  },
+  {
+   "id": "1QouCpkwVoD6VkIXGOcRC26WBTV09cXQX",
+   "folder": "Notification",
+   "title": "message-sent-iphone",
+   "type": "send",
+   "mode": "one"
+  },
+  {
+   "id": "1D4Wvj701mugTw4-elOyblZCr3xwDmrri",
+   "folder": "Notification",
+   "title": "notification-012",
+   "type": "notify",
+   "mode": "one"
+  },
+  {
+   "id": "1aI_HCV1KGN0Oaj7SEUB8fuI1rxpFg6tr",
+   "folder": "Notification",
+   "title": "notification-056",
+   "type": "notify",
+   "mode": "one"
+  },
+  {
+   "id": "17pZUj5cRrjK584p0oY_lhs2fQgbdQnAR",
+   "folder": "Notification",
+   "title": "text-message-notification",
+   "type": "notify",
+   "mode": "one"
+  },
+  {
+   "id": "1ZGvReAGd8-EC-mheObyB6T01v-BkkcE9",
+   "folder": "Notification",
+   "title": "clinking-chimes",
+   "type": "chime",
+   "mode": "one"
+  },
+  {
+   "id": "1tXOjwQwF1qq8QVyiok55HdUJU0EC2mEt",
+   "folder": "Text",
+   "title": "Text hit",
+   "type": "texthit",
+   "mode": "one"
+  },
+  {
+   "id": "1ZPbbYnoV1CZ5W3pODml_EAJtSjNrxfap",
+   "folder": "Text",
+   "title": "Text rush hit",
+   "type": "texthit",
+   "mode": "one"
+  },
+  {
+   "id": "1VHq5dak9I4wywiZWiaosxwLLpoQXgCAQ",
+   "folder": "Text",
+   "title": "Typing fast",
+   "type": "type",
+   "mode": "slice"
+  },
+  {
+   "id": "1hPxiAzeJHrWyMXa7UPuNZV5751O3r53k",
+   "folder": "Text",
+   "title": "Typing 01 2",
+   "type": "type",
+   "mode": "slice"
+  },
+  {
+   "id": "144xGmj9-2U3UgbQx3S92TUM-pwGhxmHo",
+   "folder": "Text",
+   "title": "text typing 2",
+   "type": "type",
+   "mode": "slice"
+  },
+  {
+   "id": "1TrJYBKLO_yThgAdK6l62ypyEy0LPsDtg",
+   "folder": "Text",
+   "title": "iphone text message",
+   "type": "type",
+   "mode": "slice"
+  },
+  {
+   "id": "1mWKHIv61hoxVAovR896tmLbGBEF37EwW",
+   "folder": "Money counter",
+   "title": "Glitchy Counter",
+   "type": "count",
+   "mode": "bed"
+  },
+  {
+   "id": "12nJjPRB8AxIS-cDNEFK9G5iNhwCbwo8G",
+   "folder": "Money counter",
+   "title": "Count 1",
+   "type": "count",
+   "mode": "bed"
+  },
+  {
+   "id": "19uswyRS7d2uaLQtRrzoHTxy8DRXsB-9p",
+   "folder": "Money counter",
+   "title": "Counter",
+   "type": "count",
+   "mode": "bed"
+  },
+  {
+   "id": "1o75JcPGIsW9e-6F3IlEZzbTSYPbzdjCN",
+   "folder": "Impact",
+   "title": "CAMERA FLASH",
+   "type": "flash",
+   "mode": "one"
+  },
+  {
+   "id": "1rviA9eO7xIXKMrrAgyqcveXv6qXkTMtD",
+   "folder": "Impact",
+   "title": "8 wav",
+   "type": "boom",
+   "mode": "one"
+  },
+  {
+   "id": "1Cr8hVlo580fIMAvBeulJgVUoBLGGkvIk",
+   "folder": "Impact",
+   "title": "360-riser-impact",
+   "type": "riser",
+   "mode": "one"
+  },
+  {
+   "id": "19WJ93-YHi4r8XzLSk7CDYsSP-Dqmbfff",
+   "folder": "Impact",
+   "title": "Vine Boom",
+   "type": "boom",
+   "mode": "one"
+  },
+  {
+   "id": "1X_tjqKWt2o9O4EUHb1CwahEa5_T9RvnR",
+   "folder": "Risers",
+   "title": "Sharp riser",
+   "type": "riser",
+   "mode": "one"
+  },
+  {
+   "id": "1W6KUKqMcNuTrd6RrHLv1yAme5J42YDRZ",
+   "folder": "Risers",
+   "title": "riser metallic",
+   "type": "riser",
+   "mode": "one"
+  },
+  {
+   "id": "1hk0tm4BWo3mEJlgh5eXAT6xAOPV0F-AN",
+   "folder": "Risers",
+   "title": "riser paper",
+   "type": "riser",
+   "mode": "one"
+  },
+  {
+   "id": "1SHOszVomhNDO2mScww22-ILD5da55VuR",
+   "folder": "Risers",
+   "title": "BUILD UP SFX 2",
+   "type": "riser",
+   "mode": "one"
+  },
+  {
+   "id": "1VkwvHYYtXO_uL1mSeqzQC2phiNO6ymSM",
+   "folder": "Risers",
+   "title": "creatorshome sharp riser",
+   "type": "riser",
+   "mode": "one"
+  },
+  {
+   "id": "1SLoSoWS-fzE2iwqAHRn5TRs3oeERyx_8",
+   "folder": "Pop",
+   "title": "Epidemic pops wobble bloop",
+   "type": "pop",
+   "mode": "one"
+  },
+  {
+   "id": "1JjdeA09WUml6wgshz3hfBvk_KmaaU42v",
+   "folder": "Pop",
+   "title": "Reveal pop",
+   "type": "pop",
+   "mode": "one"
+  },
+  {
+   "id": "1d6aoFrYbAcI19gpkCI6AUokFiC20gz0q",
+   "folder": "Pop",
+   "title": "ui-sounds-pack sound 5",
+   "type": "pop",
+   "mode": "one"
+  },
+  {
+   "id": "1bH1lc1Qi7o2TJXnJREaYUadnlRRwpVzT",
+   "folder": "Pop",
+   "title": "ui-sound-24",
+   "type": "pop",
+   "mode": "one"
+  },
+  {
+   "id": "1sGTl-II87Ru5tnWUpIJYlOkiUwzZx3iM",
+   "folder": "Pop",
+   "title": "menu beep accept soft",
+   "type": "pop",
+   "mode": "one"
+  },
+  {
+   "id": "1HIeAdIQL_VD8NPoeNtDjMTeQkvDuVMqf",
+   "folder": "Pop",
+   "title": "bubble-pop-05",
+   "type": "droplet",
+   "mode": "one"
+  },
+  {
+   "id": "1T4nL8UfgchdAvtAva2LWf3tkvlLY6aFy",
+   "folder": "Pop",
+   "title": "ui-trash",
+   "type": "pop",
+   "mode": "one"
+  },
+  {
+   "id": "1YFs5jpl6IbvwiLeWX2utifTyhTFBYNAD",
+   "folder": "Pop",
+   "title": "ui-sounds-pack sound 4",
+   "type": "pop",
+   "mode": "one"
+  }
+ ]
+}

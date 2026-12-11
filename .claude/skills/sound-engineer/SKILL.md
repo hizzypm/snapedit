@@ -17,6 +17,7 @@ The API key is injected by the session's network proxy for `api.ai33.pro`; files
 | `ai33.py credits` | balance (check once per session) |
 | `ai33.py music out.mp3 --tags "..." --title X` | Suno song, 2 takes (`out.mp3`, `out_b.mp3`), ≈ 3,600 credits |
 | `ai33.py sfx out.mp3 --text "..." --seconds 1` | one SFX, 60 credits/s |
+| `drive_kit.py <src> <kit>` | **the user's own SFX library** (Google Drive, listed in `references/drive-kit.json`): trims, levels and slices it into `<type>_<n>.wav` takes; typing and clock runs become single keystrokes/ticks |
 | `ai33.py sfxkit <dir> [--only a,b]` | the house kit: 18 cue types × 3 takes (incl. the soft/glass palette: droplet, swell, chime, thud, sparkle). Reuse it! |
 | `ai33.py voices --provider elevenlabs --search ...` | find a voice id (`elevenlabs_...`) |
 | `ai33.py tts out.mp3 --voice <id> --text "..." --srt` | voiceover + SRT timings for captions |
@@ -27,6 +28,15 @@ The API key is injected by the session's network proxy for `api.ai33.pro`; files
 | `spot.py video.cues.json --sfx kit --music song.mp3 --music-in X [--vo vo.mp3]` | cue sheet |
 | `mix.py sound.json -o mix.wav --mux video.mp4 final.mp4` | mix, duck, -14 LUFS, mux |
 | `judge.py final.mp4 --sheet sound.json --grid grid.json --kind hype\|explainer\|film` | the review |
+
+**SFX source order: the user's Drive library first, Ai33pro for the rest.** At the start of a
+video: download every file in `references/drive-kit.json` with the Google Drive connector
+(`download_file_content`; it saves each file locally), copy each to `work/drive/<id>.<ext>`, run
+`drive_kit.py work/drive work/kit-drive`, then spot with `--sfx work/kit-drive --sfx <ai33 kit>`.
+A type with fewer than 3 Drive takes is pooled with the Ai33pro takes so nothing repeats.
+New files in the Drive folder: list it (`'<folder_id>' in ancestors`), add them to the manifest
+with a type and a mode (`one`, `slice` for runs of hits, `bed` for loops such as money counters;
+cue a bed with `M.cue(at, 'count', { dur })`). Never commit the audio files themselves.
 
 Keep the SFX kit and generated songs in a persistent place (ask the user for a Drive folder or
 keep `work/audio/` locally), so the same kit is reused across videos and credits are not spent twice.

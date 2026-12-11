@@ -23,6 +23,9 @@ RULES = {
     'logo': (-7, ('start', 0)),
     'droplet': (-15, ('start', 0)), 'swell': (-15, ('start', 0)), 'chime': (-16, ('start', 0)),
     'thud': (-14, ('start', 0)), 'sparkle': (-17, ('start', 0)),
+    # from the user's Drive library (drive_kit.py)
+    'ratchet': (-17, ('start', 0)), 'notify': (-14, ('start', 0)), 'send': (-14, ('start', 0)),
+    'texthit': (-11, ('peak', 0)), 'flash': (-13, ('start', 0)), 'count': (-17, ('start', 0)),
 }
 
 _shape = {}
@@ -41,7 +44,8 @@ def shape(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('cues'); ap.add_argument('--sfx', required=True); ap.add_argument('--music')
+    ap.add_argument('cues'); ap.add_argument('--sfx', required=True, action='append',
+                    help='kit folder; repeat it: the first folder that has a type wins (user Drive kit, then Ai33pro kit)'); ap.add_argument('--music')
     ap.add_argument('--music-gain', type=float, default=-4); ap.add_argument('--music-in', type=float, default=0)
     ap.add_argument('--vo'); ap.add_argument('--vo-start', type=float, default=0.3)
     ap.add_argument('--video'); ap.add_argument('-o', '--out', default='sound.json')
@@ -55,14 +59,23 @@ def main():
         if typ not in RULES: print('skip unknown cue type', typ); continue
         if typ not in ('type', 'tick') and c['t'] - last_t < .12: continue
         n = used.get(typ, 0); used[typ] = n + 1
-        takes = sorted(f for f in os.listdir(a.sfx) if f.startswith(typ + '_') and f.rsplit('.', 1)[-1] in ('mp3', 'wav'))
-        if not takes: print('missing SFX for', typ, '→ make it: ai33.py sfxkit', a.sfx, '--only', typ); continue
-        path = os.path.join(a.sfx, takes[c.get('variant', n) % len(takes)])
+        # the first kit with 3+ takes of this type wins; with fewer, the kits' takes are pooled
+        # (so a single Drive sound never repeats back to back)
+        takes = []
+        for kdir in a.sfx:
+            here = [os.path.join(kdir, f) for f in sorted(os.listdir(kdir)) if f.startswith(typ + '_') and f.rsplit('.', 1)[-1] in ('mp3', 'wav')]
+            takes += here
+            if len(here) >= 3 and len(takes) == len(here): break
+        if not takes: print('missing SFX for', typ, '→ make it: ai33.py sfxkit', a.sfx[-1], '--only', typ); continue
+        # typing/ticks: a seeded shuffle of the takes, so 30 letters never sound like a loop
+        k = c.get('variant', (n * 7 + 3) % 9973 if typ in ('type', 'tick') else n)
+        path = takes[k % len(takes)]
         gain, (anchor, frac) = RULES[typ]
         onset, peak, end = shape(path)
         start = c['t'] - {'peak': peak, 'end': end, 'start': onset}[anchor]
         sfx.append({'t': round(max(0, start), 3), 'cue': c['t'], 'type': typ, 'src': os.path.abspath(path),
                     'gain_db': round(gain + c.get('gain', 0) + a.sfx_gain, 1), 'pan': c.get('pan', 0)})
+        if c.get('dur'): sfx[-1]['dur'] = c['dur']          # beds (count): cut to the action's length
         if typ not in ('type', 'tick'): last_t = c['t']
     sheet = {'duration': film.get('duration'), 'target_lufs': -14, 'true_peak': -1, 'sfx': sfx}
     if a.video: sheet['video'] = os.path.abspath(a.video)

@@ -77,7 +77,11 @@ def main():
     cache = {}
     for s in S.get('sfx', []):
         if s['src'] not in cache: cache[s['src']] = load(s['src'])
-        place(sfx_bus, cache[s['src']], s['t'], db(s.get('gain_db', -10)), s.get('pan', 0))
+        sig = cache[s['src']]
+        if s.get('dur'):                                   # a bed cut to its action, with a short fade
+            k = min(len(sig), int(s['dur'] * SR)); f = min(k, int(.08 * SR)); sig = sig[:k].copy()
+            if f: sig[-f:] = sig[-f:] * np.linspace(1, 0, f)[:, None] if sig.ndim == 2 else sig[-f:] * np.linspace(1, 0, f)
+        place(sfx_bus, sig, s['t'], db(s.get('gain_db', -10)), s.get('pan', 0))
     if S.get('vo'):  # keep SFX out of the way of words too (lighter duck)
         e = envelope(vo_bus)[:n]; e = np.pad(e, (0, n - len(e)))
         sfx_bus *= (1 - e * (1 - db(-4)))[:, None]

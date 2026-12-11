@@ -1,10 +1,11 @@
-node_modules/
-projects/
+!launch/snapedit-demo-*.mp4
+!launch/snapedit-launch-*.mp4
+!public/samples/*.mp4
+!public/samples/*.webm
 *.mp4
 *.webm
 .DS_Store
-!public/samples/*.mp4
-!public/samples/*.webm
-!launch/snapedit-launch-*.mp4
-!launch/snapedit-demo-*.mp4
 __pycache__/
+node_modules/
+projects/
+work/
