@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Demo: hype intro (16:9)</title>
+<style>html,body{margin:0;background:#000;height:100%;display:flex;align-items:center;justify-content:center}canvas{max-width:100vw;max-height:100vh}</style>
+</head>
+<body>
+<canvas></canvas>
+<script src="../_lib/motion.js"></script>
+<script>
+// Format: 16:9 1920x1080, 30 fps. Template: "hype intro" (motion-studio). Style: glow-dark → pastel-product.
+// Music: beat.py --style hype --bpm 124 --plan intro:2,build:2,drop:3,outro:1  (bar = 1.935 s)
+const BPM = 124;
+const { ctx, W, H, beat } = M.film({ duration: 16.4, fps: 30, bpm: BPM });
+const bar = beat * 4, B = n => +(n * bar).toFixed(3);          // B(2) = start of bar 3
+const ORANGE = '#ff7a1a', INK = '#0b0b0b', CREAM = '#f4f1ec';
+const PROMPT = 'Make a 16:9 launch film for my new tool. Bold type, punchy sound.';
+const typeAt = B(2) + .25, cps = 24, typeEnd = typeAt + PROMPT.length / cps;
+const sendAt = B(4) - .45;
+
+// ---- sound cues (the sound engineer scores from these) ----
+M.cue(.15, 'shimmer');
+M.cue(B(1), 'whoosh');
+for (let i = 0; i < PROMPT.length; i += 2) M.cue(typeAt + i / cps, 'type');
+M.cue(sendAt, 'click');
+M.cue(B(4), 'whoosh', { gain: -2 });                    // the music's own impact lands here too
+for (let i = 1; i < 4; i++) M.cue(B(4) + i * beat, 'pop');
+M.cue(B(5), 'swoosh');
+for (let i = 0; i < 4; i++) M.cue(B(5) + .35 + i * .12, 'tick');
+M.cue(B(6), 'whoosh');
+M.cue(B(7), 'logo');
+
+// ---- scenes ----
+function sceneSpark(t) {             // bars 1–2: dark ribbon, the mark, the line
+  M.bg.ribbon(t + 2, { color: ORANGE, x: .62, intensity: .55 + .45 * M.seg(t, 0, 1.2, 'outCubic') });
+  M.bg.vignette(.6);
+  const k = .6 + .4 * E.spring(t, { freq: 1.6, bounce: .25 });   // visible on frame 0: the hook
+  M.spark({ cx: W / 2, cy: H / 2 - 120 - M.seg(t, B(1) - .3, .6) * 40, r: 62 * k, rot: t * .5, color: '#ffb27a', k });
+  M.text('Every video', { t, at: .2, y: H / 2 + 60, size: 112, color: '#f5f5f5', out: B(1) - .3 });
+  M.text('starts as a *prompt*', { t, at: B(1) + .05, y: H / 2 + 60, size: 112, color: '#f5f5f5', accent: '#ffa25c', stagger: .07 });
+}
+function scenePrompt(t) {            // bars 3–4: the prompt types, cursor sends it
+  M.bg.ribbon(t + 6, { color: ORANGE, x: .3, intensity: .7 });
+  M.bg.vignette(.65);
+  const rise = M.seg(t, B(2) - .2, .8);
+  const w = 1500, h = 230, x = W / 2 - w / 2, y = H / 2 - h / 2 + (1 - rise) * 80;
+  M.camera(t, { zoom: 1 + M.seg(t, B(2), bar * 2, 'inOutCubic') * .12, breathe: .004 }, () => {
+    M.layer({ alpha: rise, blur: (1 - rise) * 16 }, () =>
+      M.prompt({ t, at: typeAt, x, y, w, h, text: PROMPT, dark: true, cps, sendAt, chips: ['Motion', 'Sound'], accent: ORANGE, size: 46 }));
+    const c = M.cursorAt(t, [{ t: typeEnd, x: W * .62, y: H * .8 }, { t: sendAt - .05, x: x + w - 62, y: y + h - 40 }, { t: sendAt, x: x + w - 62, y: y + h - 40, click: true }, { t: B(4), x: x + w - 62, y: y + h - 40 }]);
+    if (t > typeEnd - .1) M.layer({ alpha: M.seg(t, typeEnd - .1, .3) }, () => M.cursor(c));
+  });
+}
+function sceneRoller(t) {            // bars 5: pastel, one prompt → words roll on the beat
+  M.bg.mesh(t, CREAM, [{ c: '#ffb37a', x: .2, y: .3, r: .45 }, { c: '#a8c8ff', x: .85, y: .7, r: .5 }, { c: '#ffe6a8', x: .6, y: .1, r: .35, a: .4 }]);
+  M.camera(t, { zoom: 1.04 - M.seg(t, B(4), bar) * .04 }, () => {
+    M.text('One prompt.', { t, at: B(4) + .05, x: W * .44, y: H / 2, size: 120, color: INK, align: 'right', weight: 650 });
+    M.roller(['Motion', 'Type', 'Sound', 'Captions'], { t, at: B(4), every: beat, x: W * .47, y: H / 2, size: 120, color: ORANGE, weight: 650, gap: 1.1 });
+  });
+}
+function sceneEditor(t) {            // bar 6: an editor window builds itself
+  M.bg.mesh(t, '#eef0f4', [{ c: '#b9d0ff', x: .15, y: .8, r: .5 }, { c: '#ffd0b0', x: .9, y: .2, r: .45 }]);
+  const k = M.seg(t, B(5), .7);
+  M.camera(t, { zoom: 1.08 - k * .08 }, () => {
+    const r = M.window({ x: 300, y: 170 + (1 - k) * 60, w: 1320, h: 740, title: 'film.html — 16:9' });
+    const rows = [['#ff7a1a', .1, .5], ['#5b8cff', .25, .78], ['#22c55e', .05, .35], ['#a855f7', .45, .95]];
+    rows.forEach(([c, s, e], i) => {
+      const kk = M.seg(t, B(5) + .35 + i * .12, .55);
+      const bx = r.x + 40 + s * (r.w - 80), bw = (e - s) * (r.w - 80) * kk;
+      M.rr(bx, r.y + 330 + i * 70, Math.max(1, bw), 46, 12); ctx.fillStyle = M.rgba(c, .85); ctx.fill();
+    });
+    const ph = r.x + 40 + M.seg(t, B(5) + .6, 1.2, 'inOutCubic') * (r.w - 80);
+    ctx.fillStyle = INK; ctx.fillRect(ph, r.y + 300, 3, 330);
+    M.lines({ x: r.x + 40, y: r.y + 60, w: 520, rows: 3, gap: 34, h: 14 });
+    M.text('Built from *your phone*', { t, at: B(5) + .15, x: r.x + 40, y: r.y + 210, size: 76, color: INK, accent: ORANGE, align: 'left', weight: 650 });
+  });
+}
+function scenePost(t) {              // bar 7: the promise
+  M.bg.solid(INK); M.bg.dots('#ffffff', .05);
+  M.camera(t, { zoom: 1 + M.seg(t, B(6), bar, 'linear') * .06 }, () => {
+    M.text('Post', { t, at: B(6) + .02, x: W / 2, y: H / 2 - 70, size: 170, color: '#fff', weight: 700, scaleIn: .2 });
+    M.text('*every* day.', { t, at: B(6) + beat, x: W / 2, y: H / 2 + 110, size: 170, color: '#fff', accent: ORANGE, weight: 700, scaleIn: .2, stagger: .12 });
+  });
+}
+function sceneLogo(t) {              // bar 8 + tail: lockup
+  M.bg.mesh(t, CREAM, [{ c: '#ffc59a', x: .5, y: .55, r: .5, a: .5 }]);
+  const k = E.spring(t - B(7), { freq: 1.5, bounce: .2 }), tk = M.seg(t, B(7) + .25, .7);
+  const end = 1 - M.seg(t, 15.6, .8, 'inOutCubic');
+  M.layer({ alpha: end }, () => {
+    M.layer({ x: -150 * tk, scale: .6 + .4 * k, alpha: Math.min(1, k * 2) }, () =>
+      M.appIcon({ cx: W / 2, cy: H / 2 - 20, size: 210, colors: ['#1d1d1d', '#000'], glyph: '▶', glyphColor: ORANGE }));
+    M.layer({ alpha: tk, blur: (1 - tk) * 14, x: 120 * (1 - tk) }, () => {
+      ctx.font = M.font(120, 700); ctx.fillStyle = INK; ctx.textBaseline = 'middle'; ctx.fillText('SnapEdit', W / 2 - 10, H / 2 - 20);
+    });
+    M.text('Motion graphics, made with Claude Code', { t, at: B(7) + .6, y: H / 2 + 150, size: 38, weight: 500, color: '#555', blur: 10 });
+  });
+}
+const E = M.ease;
+const SCENES = [
+  { at: 0, dur: B(2), draw: (l, t) => sceneSpark(t) },
+  { at: B(2), dur: bar * 2, draw: (l, t) => scenePrompt(t), txOpts: { zoom: .05 } },
+  { at: B(4), dur: bar, draw: (l, t) => sceneRoller(t), tx: 'circle', txOpts: { x: W / 2 + 750 - 62, y: H / 2 + 115 - 40 } },
+  { at: B(5), dur: bar, draw: (l, t) => sceneEditor(t), tx: 'push' },
+  { at: B(6), dur: bar, draw: (l, t) => scenePost(t) },
+  { at: B(7), dur: 16.4 - B(7), draw: (l, t) => sceneLogo(t) },
+];
+M.ready(t => {
+  M.scenes(t, SCENES, { handoff: .36 });
+  M.bg.grain(t, .045);
+});
+</script>
+</body>
+</html>
