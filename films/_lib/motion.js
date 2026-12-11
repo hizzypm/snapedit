@@ -116,34 +116,40 @@
     },
     // Soft drifting colour blobs (pastel product films). blobs: [{c, x, y, r}] in 0..1 units.
     mesh(t, base, blobs, { drift = 0.04, speed = 0.15 } = {}) {
-      const { ctx, W, H } = M;
-      M.bg.solid(base);
+      const { ctx, W, H } = M, q = 4;   // soft gradients: drawn at 1/4 resolution, scaled up
+      if (!M._mesh) { M._mesh = document.createElement('canvas'); M._mesh.width = W / q; M._mesh.height = H / q; }
+      const c = M._mesh.getContext('2d'), w = W / q, h = H / q;
+      c.fillStyle = base; c.fillRect(0, 0, w, h);
       blobs.forEach((b, i) => {
-        const x = (b.x + M.noise1(t * speed + i * 9, i + 1) * drift) * W, y = (b.y + M.noise1(t * speed + i * 4, i + 5) * drift) * H;
-        const r = b.r * W, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        const x = (b.x + M.noise1(t * speed + i * 9, i + 1) * drift) * w, y = (b.y + M.noise1(t * speed + i * 4, i + 5) * drift) * h;
+        const r = b.r * w, g = c.createRadialGradient(x, y, 0, x, y, r);
         g.addColorStop(0, M.rgba(b.c, b.a ?? .55)); g.addColorStop(1, M.rgba(b.c, 0));
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
       });
+      ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(M._mesh, 0, 0, W, H); ctx.restore();
     },
     // Dark stage with a flowing light ribbon (premium AI / dev-tool look).
+    // Drawn at 1/4 resolution then scaled up: it is all blur, so it looks identical at ~1/16 the cost.
     ribbon(t, { base = '#050505', color = '#ff8a1f', hot = '#ffd27a', x = .5, intensity = 1 } = {}) {
-      const { ctx, W, H } = M;
-      M.bg.solid(base);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const { ctx, W, H } = M, q = 4;
+      if (!M._rib) { M._rib = document.createElement('canvas'); M._rib.width = W / q; M._rib.height = H / q; }
+      const g = M._rib.getContext('2d'), w = W / q, h = H / q;
+      g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.fillStyle = base; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
-        const ph = t * .35 + i * 1.7, off = (i - 1) * W * .07;
+        g.beginPath();
+        const ph = t * .35 + i * 1.7, off = (i - 1) * w * .07;
         for (let s = 0; s <= 40; s++) {
-          const v = s / 40, yy = -H * .1 + v * H * 1.2;
-          const xx = W * x + off + Math.sin(v * 3.2 + ph) * W * .12 + (v - .5) * W * .35;
-          s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+          const v = s / 40, yy = -h * .1 + v * h * 1.2;
+          const xx = w * x + off + Math.sin(v * 3.2 + ph) * w * .12 + (v - .5) * w * .35;
+          s ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
         }
-        ctx.lineWidth = W * (.09 - i * .025);
-        ctx.strokeStyle = M.rgba(i === 2 ? hot : color, .22 * intensity);
-        ctx.filter = `blur(${60 - i * 15}px)`;
-        ctx.stroke();
+        g.lineWidth = w * (.09 - i * .025);
+        g.strokeStyle = M.rgba(i === 2 ? hot : color, .22 * intensity);
+        g.filter = `blur(${(60 - i * 15) / q}px)`;
+        g.stroke();
       }
-      ctx.restore();
+      ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(M._rib, 0, 0, W, H); ctx.restore();
     },
     // Spotlight vignette on top of whatever is drawn.
     vignette(strength = .55, c = '#000000') {

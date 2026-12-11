@@ -5,25 +5,37 @@
 
 film.cues.json is written by `node render.js <film>` (window.cues + window.music + duration).
 Rules applied (the sound engineer's habits):
-  * Whooshes and swooshes are placed so their PEAK lands on the cue, not their start.
+  * Every file is measured: leading silence is skipped, whoosh PEAKS land on the cue,
+    risers END on it, hits START on it.
   * Risers END on the cue (they lead into a hit).
   * Variants rotate so the same sample never plays twice in a row.
   * Minimum 0.12 s between non-typing SFX; extras are dropped (busy = cheap).
   * Gains per type keep SFX under the music and voice, never on top of them.
 """
-import argparse, json, os, wave
+import argparse, json, os
 
 # type: (gain dB, anchor) anchor = 'start' | 'peak' (fraction of length) | 'end'
 RULES = {
-    'whoosh': (-11, ('peak', .55)), 'swoosh': (-13, ('peak', .45)), 'riser': (-12, ('end', 1)),
+    'whoosh': (-11, ('peak', 0)), 'swoosh': (-13, ('peak', 0)), 'riser': (-12, ('end', 0)),
     'impact': (-8, ('start', 0)), 'boom': (-9, ('start', 0)), 'click': (-14, ('start', 0)),
     'pop': (-14, ('start', 0)), 'tick': (-18, ('start', 0)), 'type': (-19, ('start', 0)),
     'glitch': (-15, ('start', 0)), 'shimmer': (-16, ('start', 0)), 'drop': (-10, ('start', 0)),
     'logo': (-7, ('start', 0)),
 }
 
-def wav_len(p):
-    with wave.open(p) as w: return w.getnframes() / w.getframerate()
+_shape = {}
+def shape(p):
+    """Measure a sound: (onset, peak, end) in seconds. Generated SFX often start with silence
+    and peak anywhere, so timing comes from the file, not from assumptions."""
+    if p in _shape: return _shape[p]
+    import subprocess, numpy as np
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', '22050', '-f', 'f32le', '-'], capture_output=True).stdout
+    y = np.abs(np.frombuffer(raw, dtype=np.float32))
+    hop = 220; env = y[:len(y) // hop * hop].reshape(-1, hop).max(axis=1) if len(y) >= hop else np.array([0.0])
+    pk = env.max() + 1e-9; loud = np.where(env > pk * 0.1)[0]
+    r = (loud[0] * hop / 22050, int(env.argmax()) * hop / 22050, loud[-1] * hop / 22050) if len(loud) else (0, 0, len(y) / 22050)
+    _shape[p] = r
+    return r
 
 def main():
     ap = argparse.ArgumentParser()
@@ -41,11 +53,12 @@ def main():
         if typ not in RULES: print('skip unknown cue type', typ); continue
         if typ not in ('type', 'tick') and c['t'] - last_t < .12: continue
         n = used.get(typ, 0); used[typ] = n + 1
-        path = os.path.join(a.sfx, f"{typ}_{c.get('variant', n % 3)}.wav")
-        if not os.path.exists(path): print('missing', path); continue
+        takes = sorted(f for f in os.listdir(a.sfx) if f.startswith(typ + '_') and f.rsplit('.', 1)[-1] in ('mp3', 'wav'))
+        if not takes: print('missing SFX for', typ, '→ make it: ai33.py sfxkit', a.sfx, '--only', typ); continue
+        path = os.path.join(a.sfx, takes[c.get('variant', n) % len(takes)])
         gain, (anchor, frac) = RULES[typ]
-        L = wav_len(path)
-        start = c['t'] - (L * frac if anchor in ('peak', 'end') else 0)
+        onset, peak, end = shape(path)
+        start = c['t'] - {'peak': peak, 'end': end, 'start': onset}[anchor]
         sfx.append({'t': round(max(0, start), 3), 'cue': c['t'], 'type': typ, 'src': os.path.abspath(path),
                     'gain_db': round(gain + c.get('gain', 0) + a.sfx_gain, 1), 'pan': c.get('pan', 0)})
         if typ not in ('type', 'tick'): last_t = c['t']

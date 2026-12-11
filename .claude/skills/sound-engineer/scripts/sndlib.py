@@ -1,4 +1,4 @@
-"""Tiny synth toolkit (numpy only) shared by sfx.py and beat.py. 44.1 kHz float mono/stereo."""
+"""Tiny synth toolkit (numpy only) shared by mix.py. 44.1 kHz float mono/stereo."""
 import wave
 import numpy as np
 

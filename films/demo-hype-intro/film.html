@@ -10,10 +10,11 @@
 <script src="../_lib/motion.js"></script>
 <script>
 // Format: 16:9 1920x1080, 30 fps. Template: "hype intro" (motion-studio). Style: glow-dark → pastel-product.
-// Music: beat.py --style hype --bpm 124 --plan intro:2,build:2,drop:3,outro:1  (bar = 1.935 s)
-const BPM = 124;
-const { ctx, W, H, beat } = M.film({ duration: 16.4, fps: 30, bpm: BPM });
-const bar = beat * 4, B = n => +(n * bar).toFixed(3);          // B(2) = start of bar 3
+// Music: Ai33pro Suno instrumental; pick_section.py puts its first drop on B(4), the hero reveal.
+const BPM = 129.2;                                              // matched to the Suno track (pick_section.py)
+const DUR = +(7 * 4 * 60 / BPM + 2.8).toFixed(2);
+const { ctx, W, H, beat } = M.film({ duration: DUR, fps: 30, bpm: BPM });
+const bar = beat * 4, B = n => +(n * bar).toFixed(3);          // B(2) = start of bar 3; the drop is B(4)
 const ORANGE = '#ff7a1a', INK = '#0b0b0b', CREAM = '#f4f1ec';
 const PROMPT = 'Make a 16:9 launch film for my new tool. Bold type, punchy sound.';
 const typeAt = B(2) + .25, cps = 24, typeEnd = typeAt + PROMPT.length / cps;
@@ -86,7 +87,7 @@ function scenePost(t) {              // bar 7: the promise
 function sceneLogo(t) {              // bar 8 + tail: lockup
   M.bg.mesh(t, CREAM, [{ c: '#ffc59a', x: .5, y: .55, r: .5, a: .5 }]);
   const k = E.spring(t - B(7), { freq: 1.5, bounce: .2 }), tk = M.seg(t, B(7) + .25, .7);
-  const end = 1 - M.seg(t, 15.6, .8, 'inOutCubic');
+  const end = 1 - M.seg(t, DUR - .8, .8, 'inOutCubic');
   M.layer({ alpha: end }, () => {
     M.layer({ x: -150 * tk, scale: .6 + .4 * k, alpha: Math.min(1, k * 2) }, () =>
       M.appIcon({ cx: W / 2, cy: H / 2 - 20, size: 210, colors: ['#1d1d1d', '#000'], glyph: '▶', glyphColor: ORANGE }));
@@ -103,7 +104,7 @@ const SCENES = [
   { at: B(4), dur: bar, draw: (l, t) => sceneRoller(t), tx: 'circle', txOpts: { x: W / 2 + 750 - 62, y: H / 2 + 115 - 40 } },
   { at: B(5), dur: bar, draw: (l, t) => sceneEditor(t), tx: 'push' },
   { at: B(6), dur: bar, draw: (l, t) => scenePost(t) },
-  { at: B(7), dur: 16.4 - B(7), draw: (l, t) => sceneLogo(t) },
+  { at: B(7), dur: DUR - B(7), draw: (l, t) => sceneLogo(t) },
 ];
 M.ready(t => {
   M.scenes(t, SCENES, { handoff: .36 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SnapEdit — frame-perfect render of a code film to MP4.
-// Usage: node render.js <film-name> [--fps 30] [--from 0] [--to <duration>] [--out out.mp4] [--audio mix.wav]
+// Usage: node render.js <film-name> [--fps 30] [--from 0] [--to <duration>] [--out out.mp4] [--audio mix.wav] [--workers 4] [--png]
 // Also writes <out>.cues.json (window.cues, window.music, duration) for the sound engineer's spot.py.
 // Needs: ffmpeg, plus Playwright or Puppeteer (npm i -D playwright && npx playwright install chromium).
 // The browser export (Export → Render video) needs neither; use this for exact, offline renders.
@@ -8,6 +8,7 @@
 const path = require('path');
 const fs = require('fs');
 const { spawn, spawnSync } = require('child_process');
+const os = require('os');
 
 const args = process.argv.slice(2);
 const film = args.find(a => !a.startsWith('--')) || 'example';
@@ -16,6 +17,7 @@ const fpsArg = Number(opt('fps', 0));
 const fromArg = Number(opt('from', 0)), toArg = opt('to', null);
 const out = path.resolve(opt('out', `${film}.mp4`));
 const audio = opt('audio', null);
+const lossless = args.includes('--png');   // default: JPEG q95 frames (10x less data, same look after H.264)
 
 const filmFile = [path.join(process.cwd(), 'films', film, 'film.html'), path.join(__dirname, 'films', film, 'film.html')]
   .find(f => fs.existsSync(f));
@@ -55,16 +57,38 @@ async function launch() {
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out],
     { stdio: ['pipe', 'ignore', 'inherit'] });
 
-  for (let i = 0; i < total; i++) {
-    // Read pixels straight from the canvas (fast, no compositor); fall back to a screenshot.
-    const b64 = await page.evaluate(t => {
-      window.renderOut(t);
-      try { return document.querySelector('canvas').toDataURL('image/png').split(',')[1]; } catch { return null; }
-    }, t0 + i / fps);
-    const png = b64 ? Buffer.from(b64, 'base64') : await page.screenshot({ type: 'png' });
-    if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once('drain', r));
-    if (i % fps === 0) process.stdout.write(`\r  ${Math.round((i / total) * 100)}%`);
+  // Parallel pages: frame i goes to page i % N. Frames depend only on t, so order is restored on write.
+  const fmt = lossless ? 'image/png' : 'image/jpeg';
+  const N = Math.max(1, Math.min(Number(opt('workers', Math.max(1, os.cpus().length))), 8));
+  const pages = [page];
+  for (let k = 1; k < N; k++) {
+    const p = await browser.newPage();
+    await p.goto('file://' + filmFile + '?render');
+    await p.waitForFunction(() => window.READY === true, null, { timeout: 15000 });
+    pages.push(p);
   }
+  const grab = (p, t) => p.evaluate(([t, fmt]) => {
+    window.renderOut(t);
+    try { return document.querySelector('canvas').toDataURL(fmt, 0.95).split(',')[1]; } catch { return null; }
+  }, [t, fmt]);
+  const done = new Map(); let next = 0, written = 0;
+  const flush = async () => {
+    while (done.has(next)) {
+      const buf = done.get(next); done.delete(next); next++;
+      if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
+      if (++written % fps === 0) process.stdout.write(`\r  ${Math.round((written / total) * 100)}%`);
+    }
+  };
+  let writing = Promise.resolve();
+  await Promise.all(pages.map(async (p, k) => {
+    for (let i = k; i < total; i += N) {
+      while (i - next > N * 12) await new Promise(r => setTimeout(r, 5));   // keep memory bounded
+      const b64 = await grab(p, t0 + i / fps);
+      done.set(i, b64 ? Buffer.from(b64, 'base64') : await p.screenshot({ type: 'png' }));
+      writing = writing.then(flush);
+    }
+  }));
+  await writing; await flush();
   ff.stdin.end();
   await new Promise(r => ff.on('close', r));
   await browser.close();
