@@ -21,6 +21,8 @@ RULES = {
     'pop': (-14, ('start', 0)), 'tick': (-18, ('start', 0)), 'type': (-19, ('start', 0)),
     'glitch': (-15, ('start', 0)), 'shimmer': (-16, ('start', 0)), 'drop': (-10, ('start', 0)),
     'logo': (-7, ('start', 0)),
+    'droplet': (-15, ('start', 0)), 'swell': (-15, ('start', 0)), 'chime': (-16, ('start', 0)),
+    'thud': (-14, ('start', 0)), 'sparkle': (-17, ('start', 0)),
 }
 
 _shape = {}

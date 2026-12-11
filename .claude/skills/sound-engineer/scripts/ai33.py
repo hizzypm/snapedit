@@ -117,6 +117,12 @@ KIT = {
     'shimmer': ('magical sparkle shimmer, bright chimes, airy', 1.5),
     'drop':    ('sub bass drop, pitch falling, punchy', 1.0),
     'logo':    ('logo reveal sting: impact with bright shimmer tail, premium tech brand', 2.5),
+    # glass / soft-UI palette (style H): water and glass, never harsh
+    'droplet': ('single clean water droplet bloop, rising pitch bubble, glassy UI appear sound, close, no reverb', .5),
+    'swell':   ('soft airy tonal swell rising, glassy bubble bloom, gentle, short tail', 1.2),
+    'chime':   ('single soft glass chime, bright clean bell tap, calm premium UI confirmation', 1.0),
+    'thud':    ('soft low muffled UI thump, felt-like tap, warm, short, no boom', .5),
+    'sparkle': ('tiny crystal glass tap with a sparkle, delicate, short', .6),
 }
 
 def main():

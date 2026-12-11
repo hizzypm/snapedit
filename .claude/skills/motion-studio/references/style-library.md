@@ -56,6 +56,25 @@ palette of someone else's brand). Every look below is buildable with `films/_lib
 - Use only for the first 5–10 s intro on a known song; cut exactly on the song's beats.
 - Sound: the song carries it; add only impacts on the big cuts.
 
+## H. Glass (ONLY when the user asks for "glass" / "glassy") — ref: Sunflower mail app piece
+Not a default: use it only when the user says glass/glassy. Everything else above stays the norm.
+- Grounds: bright sky with soft drifting clouds (`M.bg.sky`), pastel pink-to-mint mesh
+  (`M.bg.mesh`), and a dark contrast section for an "AI answer" moment.
+- Glass: frosted panels that really blur and brighten what is behind them (`M.glass`): pills,
+  prompt bars, notification cards, phone UI. Glass only reads as glass when something colourful
+  moves behind it: glowing light orbs (`M.orbs`), big serif words, photos.
+- Liquid lens: a glass orb that magnifies what it rolls over (`M.lens`), e.g. across a row of chips.
+- Glass petals/flower as the brand mark (`M.glassFlower`).
+- Type: big elegant serif (Instrument Serif, `fam: 'serif'`) for statements and counters
+  ("214" → "3"); clean sans (Inter) inside UI.
+- Devices: a countdown that drops to the few that matter; glass pills popping in one by one;
+  "Ask me anything" glass prompt with humanised typing and a send press; "Thinking…" with a
+  spinning flower; streamed answer; tilted floating cards; end line + store CTA.
+- Rhythm: calm, every move on a 0.5 s grid (120 BPM).
+- Sound: the full soft palette in `sound-engineer/references/sound-placement.md`: ticks per digit,
+  a click per letter, rising water blips for glass, chimes on completion, soft thuds.
+- Demo: `films/demo-glass/film.html`.
+
 ## Measured sound of the references (analyze_audio.py)
 | Ref | Loudness | Tempo | Events/s | Cuts on a hit |
 |---|---|---|---|---|
@@ -66,6 +85,7 @@ palette of someone else's brand). Every look below is buildable with `films/_lib
 | F agent explainer | -23 LUFS (too quiet) | voice | 3.1 | 6/9 |
 | C kinetic type | -14.5 LUFS | ~92 | 3.2 | continuous |
 | A glow dark | -17.7 LUFS | ~81 | 2.9 | continuous |
+| H glass | -14.0 LUFS | 120 (0.5 s grid) | ~3.6 (busy, quiet UI layer) | moves, not cuts |
 
 Lessons: hype pieces put an event on nearly every beat; explainers keep SFX sparse and let
 the voice lead; several refs are under-loud — we always master to -14 LUFS.

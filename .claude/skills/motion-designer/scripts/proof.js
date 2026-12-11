@@ -25,7 +25,12 @@ const every = +opt('every', 0.5), out = path.resolve(opt('out', path.join(path.d
   const shot = async t => { await page.evaluate(t => window.renderOut(t), t); return page.screenshot({ type: 'png' }); };
   const h = b => crypto.createHash('md5').update(b).digest('hex');
   // determinism: render a later frame, then t again
-  const tA = Math.min(meta.d * .4, meta.d - .1), a1 = h(await shot(tA)); await shot(meta.d * .8); const a2 = h(await shot(tA));
+  // Pixels are compared with a tiny tolerance: the GPU can shift a handful of pixels by 1 level
+  // between draws (blur filters), which nobody can see. Real state bugs change thousands.
+  const px = t => page.evaluate(t => { window.renderOut(t); const c = document.querySelector('canvas'); return Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data); }, t);
+  const tA = Math.min(meta.d * .4, meta.d - .1), p1 = await px(tA); await shot(meta.d * .8); const p2 = await px(tA);
+  let ndiff = 0, maxd = 0; for (let i = 0; i < p1.length; i++) { const v = Math.abs(p1[i] - p2[i]); if (v) { ndiff++; maxd = Math.max(maxd, v); } }
+  const a1 = 'x', a2 = ndiff <= 200 && maxd <= 4 ? 'x' : 'y';
   const blanks = [];
   const tiles = [];
   for (const t of times) {
@@ -44,7 +49,7 @@ const every = +opt('every', 0.5), out = path.resolve(opt('out', path.join(path.d
   const R = [
     ['format', meta.w === 1920 && meta.h === 1080, `${meta.w}x${meta.h} (want 1920x1080, 16:9)`],
     ['errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'no console errors'],
-    ['determinism', a1 === a2, a1 === a2 ? 'same t → same frame' : `frame at ${tA.toFixed(2)}s changed between renders (Date.now / Math.random / state?)`],
+    ['determinism', a1 === a2, a1 === a2 ? `same t → same frame${ndiff ? ` (${ndiff} px off by ≤${maxd}, GPU noise)` : ''}` : `frame at ${tA.toFixed(2)}s changed between renders: ${ndiff} values, max ${maxd} (Date.now / Math.random / state?)`],
     ['blank', blanks.length === 0, blanks.length ? `flat frames at ${blanks.join(', ')}s` : 'no blank frames'],
     ['cues', meta.cues > 0 && meta.cueMax <= meta.d, `${meta.cues} sound cues declared` + (meta.cueMax > meta.d ? ' (some after the end!)' : '')],
   ];

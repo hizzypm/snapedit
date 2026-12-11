@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Demo: glass style (16:9)</title>
+<style>html,body{margin:0;background:#000;height:100%;display:flex;align-items:center;justify-content:center}canvas{max-width:100vw;max-height:100vh}</style>
+</head>
+<body>
+<canvas></canvas>
+<script src="../_lib/motion.js"></script>
+<script>
+// Style H "glass" (only on request). 120 BPM: every move and sound sits on the 0.5s grid,
+// the way the glass reference does. Counter ticks and typing clicks come from the same schedules as the picture.
+const BPM = 123.05, DUR = 14;               // matched to the Suno take (pick_section.py)
+const { ctx, W, H, beat } = M.film({ duration: DUR, fps: 30, bpm: BPM });
+const E = M.ease, INK = '#16181d', SERIF = 'serif';
+const G = n => n * beat;                                  // grid step: G(1) = 0.5s
+
+// ---- timings ----
+const COUNT_AT = G(1), COUNT_DUR = G(4);                   // 214 -> 3
+const counts = M.countSchedule(214, 3, COUNT_AT, COUNT_DUR, 'inOutCubic');
+const PILLS = ['Ideas', 'Build', 'Ship'];
+const pillAt = i => G(9) + i * G(1);
+const LENS_AT = G(12), LENS_DUR = G(3);
+const ASK = 'Make my launch video feel calm.';
+const askAt = G(17);
+const askSched = M.typingSchedule(ASK, askAt, 13, 4);
+const SEND = G(23);
+const END_AT = G(24);
+
+// ---- sound cues (from the glass reference's placement rules) ----
+M.cue(.05, 'shimmer', { gain: -6 });
+// one soft tick per counter change, thinned to stay under ~16 per second
+let lastTick = -1; counts.forEach(t => { if (t - lastTick >= .06) { M.cue(t, 'tick', { gain: -4 }); lastTick = t; } });
+M.cue(COUNT_AT + COUNT_DUR, 'pop');                        // lands on "3"
+M.cue(G(8) - .05, 'whoosh');                              // counter dissolves (motion start)
+PILLS.forEach((_, i) => M.cue(pillAt(i), 'droplet'));      // glass appears = water blip
+M.cue(LENS_AT, 'swell', { gain: -3 });                     // lens rolls in
+M.cue(G(16) - .05, 'swoosh');
+M.cueTyping(ASK, askSched, { gain: -2 });
+M.cue(SEND, 'click');
+M.cue(END_AT, 'whoosh', { gain: -3 });
+M.cue(END_AT + G(1), 'chime');
+
+// ---- scenes ----
+function sceneCount(t) {
+  M.bg.sky(t, { drift: 10 });
+  const done = M.seg(t, COUNT_AT + COUNT_DUR, .6, 'outBack');
+  const n = counts.filter(v => v <= t).length, val = 214 - n;
+  const k = .6 + .4 * M.seg(t, 0, .7);                    // visible on frame 0: the hook
+  M.layer({ alpha: k, blur: (1 - k) * 14, scale: 1 + done * .06 }, () => {
+    ctx.save(); ctx.font = `400 ${300}px ${M.fonts.serif}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(40,80,140,.25)'; ctx.shadowBlur = 40;
+    ctx.fillText(String(val), W / 2, H / 2 - 40); ctx.restore();
+  });
+  M.text('tabs open', { t, at: 0, y: H / 2 + 150, size: 84, fam: SERIF, weight: 400, color: '#fff', out: COUNT_AT + COUNT_DUR - .1 });
+  M.text('that *matter*', { t, at: COUNT_AT + COUNT_DUR, y: H / 2 + 150, size: 84, fam: SERIF, weight: 400, color: '#fff', accent: '#fff6c8' });
+}
+function pastel(t) {
+  M.bg.mesh(t, '#f3eef6', [{ c: '#ffc7dc', x: .18, y: .25, r: .5 }, { c: '#b9f0dc', x: .85, y: .75, r: .55 }, { c: '#c9d8ff', x: .6, y: .1, r: .35, a: .6 }]);
+}
+function scenePills(t) {
+  pastel(t);
+  // something to see through the glass
+  ctx.save(); ctx.font = `400 210px ${M.fonts.serif}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(22,24,29,.85)'; ctx.fillText('Focus.', W / 2, H / 2 - 260); ctx.restore();
+  M.orbs(t, [{ c: '#ff5fa2', x: .3, y: .58, r: 150 }, { c: '#4fd1a5', x: .52, y: .66, r: 130 }, { c: '#6f8cff', x: .7, y: .55, r: 160 }, { c: '#ffb84d', x: .43, y: .5, r: 90 }], { k: M.seg(t, G(8) - .2, 1.2) });
+  const pw = 400, ph = 150, gap = 50, x0 = W / 2 - (3 * pw + 2 * gap) / 2, y = H / 2 + 20;
+  PILLS.forEach((p, i) => {
+    const s = E.spring(t - pillAt(i), { freq: 1.6, bounce: .3 });
+    if (t < pillAt(i)) return;
+    const x = x0 + i * (pw + gap);
+    M.layer({ scale: .7 + .3 * s, alpha: Math.min(1, s * 1.5), ox: x + pw / 2, oy: y + ph / 2 }, () => {
+      M.glass({ x, y, w: pw, h: ph, r: ph / 2, blur: 22, tint: 'rgba(255,255,255,0.22)' });
+      ctx.save(); ctx.font = M.font(54, 500, 'text'); ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p, x + pw / 2, y + ph / 2 + 2); ctx.restore();
+    });
+  });
+  const lk = M.seg(t, LENS_AT, LENS_DUR, 'inOutCubic');
+  if (t > LENS_AT) M.lens({ cx: x0 - 120 + lk * (3 * pw + 2 * gap + 240), cy: y + ph / 2, r: 130, mag: 1.4, alpha: M.seg(t, LENS_AT, .3) });
+}
+function sceneAsk(t) {
+  pastel(t + 3);
+  M.orbs(t, [{ c: '#ff7ab0', x: .28, y: .55, r: 170 }, { c: '#7aa8ff', x: .62, y: .45, r: 190 }, { c: '#5fe0b4', x: .8, y: .6, r: 140 }], { k: M.seg(t, G(16) - .4, 1) });
+  const k = E.spring(t - G(16) + .25, { freq: 1.3, bounce: .15 });
+  const w = 1300, h = 200, x = W / 2 - w / 2, y = H / 2 - h / 2 + (1 - k) * 80;
+  M.text('Ask me *anything*', { t, at: G(16) + .1, y: y - 120, size: 96, fam: SERIF, weight: 400, color: INK, accent: '#b0477a' });
+  M.layer({ alpha: Math.min(1, k * 1.4) }, () => {
+    M.glass({ x, y, w, h, r: 60, blur: 30, tint: 'rgba(255,255,255,0.28)' });
+    const r = M.typed(ASK, { t, schedule: askSched, x: x + 70, y: y + h / 2, size: 52, weight: 450, color: INK });
+    if (!r.n) { ctx.save(); ctx.font = M.font(52, 450, 'text'); ctx.fillStyle = 'rgba(22,24,29,.35)'; ctx.textBaseline = 'middle'; ctx.fillText('Ask anything…', x + 70, y + h / 2); ctx.restore(); }
+    // send orb
+    const pressed = M.seg(t, SEND, .25, 'outBack');
+    const sc = 1 - .12 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - SEND) / .25)));
+    M.layer({ scale: sc, ox: x + w - 100, oy: y + h / 2 }, () => {
+      ctx.beginPath(); ctx.arc(x + w - 100, y + h / 2, 52, 0, 7); ctx.fillStyle = M.rgba(INK, .85 + .15 * pressed); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x + w - 100, y + h / 2 + 20); ctx.lineTo(x + w - 100, y + h / 2 - 20); ctx.moveTo(x + w - 118, y + h / 2 - 2); ctx.lineTo(x + w - 100, y + h / 2 - 20); ctx.lineTo(x + w - 82, y + h / 2 - 2); ctx.stroke();
+    });
+  });
+}
+function sceneEnd(t) {
+  M.bg.sky(t, { top: '#9cc3f0', bottom: '#eef5fd', drift: 6, seed: 9 });
+  const k = M.seg(t, END_AT - .3, 1.4, 'apple');
+  M.glassFlower({ cx: W / 2, cy: H / 2 - 90, r: 170, k, rot: t * .15, core: '#ffe9a8' });
+  M.text('A calm way to *make* *videos.*', { t, at: END_AT + G(1), y: H / 2 + 200, size: 84, fam: SERIF, weight: 400, color: INK, accent: '#2a5ea8' });
+  const fade = 1 - M.seg(t, DUR - .7, .7);
+  if (fade < 1) { ctx.fillStyle = `rgba(255,255,255,${1 - fade})`; ctx.fillRect(0, 0, W, H); }
+}
+const SCENES = [
+  { at: 0, dur: G(8), draw: (l, t) => sceneCount(t) },
+  { at: G(8), dur: G(8), draw: (l, t) => scenePills(t), txOpts: { zoom: .08 } },
+  { at: G(16), dur: G(8), draw: (l, t) => sceneAsk(t), tx: 'push' },
+  { at: END_AT, dur: DUR - END_AT, draw: (l, t) => sceneEnd(t), txOpts: { zoom: .06 } },
+];
+M.ready(t => { M.scenes(t, SCENES, { handoff: .4 }); M.bg.grain(t, .03); });
+</script>
+</body>
+</html>

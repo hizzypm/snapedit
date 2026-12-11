@@ -4,6 +4,12 @@
 // and the film declares its sound cues so the sound engineer can score it (window.cues).
 (function () {
   const M = {};
+  const LIB = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
+  // Bundled fonts (OFL): Instrument Serif for the soft editorial look (glass style, captions).
+  const bundled = [['Instrument Serif', 'fonts/InstrumentSerif-Regular.woff2', {}], ['Instrument Serif', 'fonts/InstrumentSerif-Italic.woff2', { style: 'italic' }]];
+  M._fontLoads = typeof FontFace === 'undefined' ? [] : bundled.map(([fam, file, d]) => {
+    const f = new FontFace(fam, `url(${LIB}${file})`, d); document.fonts.add(f); return f.load().catch(() => null);
+  });
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   M.clamp = clamp; M.lerp = lerp;
@@ -73,7 +79,7 @@
   M.cue = (t, type, opts = {}) => { window.cues.push(Object.assign({ t: +t.toFixed(3), type }, opts)); return t; };
   // Call last. Waits for fonts and images, then marks the film ready.
   M.ready = async (draw, assets = []) => {
-    await Promise.all([M.fontsReady, ...assets]);
+    await Promise.all([M.fontsReady, ...M._fontLoads, ...assets]);
     window.renderOut = t => { const { ctx } = M; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; draw(t); ctx.restore(); };
     window.renderOut(0);
     window.READY = true;
@@ -150,6 +156,21 @@
         g.stroke();
       }
       ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(M._rib, 0, 0, W, H); ctx.restore();
+    },
+    // Bright sky with soft drifting clouds (glass style opener). Drawn at 1/4 res.
+    sky(t, { top = '#7fb2ec', bottom = '#dbeafb', clouds = 1, seed = 5, drift = 8 } = {}) {
+      const { ctx, W, H } = M, q = 4, w = W / q, h = H / q;
+      if (!M._sky) { M._sky = document.createElement('canvas'); M._sky.width = w; M._sky.height = h; }
+      const c = M._sky.getContext('2d');
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, bottom); c.filter = 'none'; c.fillStyle = g; c.fillRect(0, 0, w, h);
+      const r = M.rng(seed); c.filter = 'blur(6px)';
+      for (let i = 0; i < 26 * clouds; i++) {
+        const band = r() < .5 ? .1 + r() * .2 : .75 + r() * .25;
+        const x = ((r() * 1.4 - .2) * w + t * drift * (0.5 + r())) % (w * 1.4) - w * .2, y = band * h;
+        c.fillStyle = `rgba(255,255,255,${.25 + r() * .45})`;
+        c.beginPath(); c.ellipse(x, y, w * (.08 + r() * .14), h * (.03 + r() * .06), 0, 0, 7); c.fill();
+      }
+      ctx.drawImage(M._sky, 0, 0, W, H);
     },
     // Spotlight vignette on top of whatever is drawn.
     vignette(strength = .55, c = '#000000') {
@@ -232,19 +253,41 @@
     return { width, x0 };
   };
   // Typewriter with caret, for prompts and code. Returns caret x.
+  // Humanized typing: per-character times with seeded jitter, pauses after spaces/punctuation.
+  // Use the SAME schedule for the picture (M.typed {schedule}) and the sound (M.cueTyping).
+  M.typingSchedule = (str, at, cps = 14, seed = 7) => {
+    const r = M.rng(seed), out = []; let t = at;
+    for (let i = 0; i < str.length; i++) {
+      out.push(+t.toFixed(3));
+      const ch = str[i], base = 1 / cps;
+      t += base * (0.6 + r() * 0.8) + (ch === ' ' ? base * .5 : 0) + (/[.,!?]/.test(ch) ? base * 2.5 : 0);
+    }
+    return out;
+  };
+  M.cueTyping = (str, schedule, opts = {}) => schedule.forEach((t, i) => { if (str[i] !== ' ') M.cue(t, 'type', Object.assign({ gain: (i * 7919 % 5) - 3 }, opts)); });
+  // A counter that ticks: returns the value at t and cues one tick per value change.
+  M.countSchedule = (from, to, at, dur, ease = 'inOutCubic') => {
+    const steps = Math.abs(to - from), out = [];
+    for (let k = 1; k <= steps; k++) {
+      // invert the ease numerically: time when value reaches step k
+      let lo = 0, hi = 1; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; (E[ease](m) * steps < k ? lo = m : hi = m); }
+      out.push(+(at + hi * dur).toFixed(3));
+    }
+    return out;
+  };
   M.typed = (str, o) => {
     const { ctx } = M;
-    const { t, at = 0, cps = 28, x, y, size = 40, weight = 450, fam = 'text', color = '#111', caret = true, caretColor = color, align = 'left' } = o;
-    const n = clamp(Math.floor((t - at) * cps), 0, str.length);
+    const { t, at = 0, cps = 28, x, y, size = 40, weight = 450, fam = 'text', color = '#111', caret = true, caretColor = color, align = 'left', schedule = null } = o;
+    const n = schedule ? schedule.filter(v => v <= t).length : clamp(Math.floor((t - at) * cps), 0, str.length);
     const shown = str.slice(0, n);
     ctx.save(); ctx.font = font(size, weight, fam); ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.textAlign = 'left';
     const w = ctx.measureText(shown).width, full = ctx.measureText(str).width;
     const x0 = align === 'center' ? x - full / 2 : x;
     ctx.fillText(shown, x0, y);
-    const typing = t >= at && n < str.length;
+    const typing = t >= (schedule ? schedule[0] : at) && n < str.length;
     if (caret && t >= at - .5 && (typing || Math.floor(t * 2.2) % 2 === 0)) { ctx.fillStyle = caretColor; ctx.fillRect(x0 + w + 3, y - size * .6, Math.max(2, size * .07), size * 1.2); }
     ctx.restore();
-    return { done: n >= str.length, n, caretX: x0 + w, typingEndsAt: at + str.length / cps };
+    return { done: n >= str.length, n, caretX: x0 + w, typingEndsAt: schedule ? schedule[schedule.length - 1] : at + str.length / cps };
   };
   // Word carousel: words roll up through a fixed slot (Cards → Keys → Tickets).
   M.roller = (words, o) => {
@@ -377,6 +420,104 @@
     if (glow) { ctx.shadowColor = color; ctx.shadowBlur = r * .8; }
     ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineWidth = r * .16;
     for (let i = 0; i < rays; i++) { const a = i / rays * Math.PI * 2, l = r * (i % 2 ? .78 : 1) * k; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * .12, Math.sin(a) * r * .12); ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); ctx.stroke(); }
+    ctx.restore();
+  };
+
+
+  // ---------- glass (on request: "glass style") ----------
+  // Copy the device-space pixels under a path so glass can blur / magnify what is behind it.
+  const snap = (bx, by, bw, bh) => {
+    const c = M._snapC || (M._snapC = document.createElement('canvas'));
+    bw = Math.max(1, Math.ceil(bw)); bh = Math.max(1, Math.ceil(bh));
+    // exact size every time: a blur filter samples past the source rect, so leftovers would leak in
+    if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
+    const g = c.getContext('2d'); g.clearRect(0, 0, bw, bh); g.drawImage(M.ctx.canvas, bx, by, bw, bh, 0, 0, bw, bh);
+    return c;
+  };
+  const devBox = (x, y, w, h, pad) => {
+    const m = M.ctx.getTransform(), pts = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, b]) => [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const bx = Math.max(0, Math.floor(Math.min(...xs) - pad)), by = Math.max(0, Math.floor(Math.min(...ys) - pad));
+    return { bx, by, bw: Math.min(M.W, Math.ceil(Math.max(...xs) + pad)) - bx, bh: Math.min(M.H, Math.ceil(Math.max(...ys) + pad)) - by, scale: Math.hypot(m.a, m.b) };
+  };
+  // Frosted glass panel: blurs and brightens what is behind it, with a lit edge and soft shadow.
+  M.glass = ({ x, y, w, h, r = 28, blur = 22, tint = 'rgba(255,255,255,0.30)', dark = false, edge = 1, shadow = .10, sheen = .35 }) => {
+    const { ctx } = M;
+    if (w <= 1 || h <= 1) return;
+    const d = devBox(x, y, w, h, blur * 2);
+    const img = snap(d.bx, d.by, d.bw, d.bh);
+    ctx.save();
+    if (shadow) { ctx.shadowColor = `rgba(0,0,0,${shadow})`; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; M.rr(x, y, w, h, r); ctx.fillStyle = 'rgba(0,0,0,0.01)'; ctx.fill(); ctx.shadowColor = 'transparent'; }
+    M.rr(x, y, w, h, r); ctx.clip();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.filter = `blur(${(blur * d.scale).toFixed(1)}px) saturate(1.5) brightness(${dark ? .8 : 1.08})`;
+    ctx.drawImage(img, 0, 0, d.bw, d.bh, d.bx, d.by, d.bw, d.bh);
+    ctx.restore();
+    ctx.fillStyle = dark ? 'rgba(20,20,28,0.42)' : tint; ctx.fillRect(x, y, w, h);
+    const g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, `rgba(255,255,255,${sheen * (dark ? .25 : 1)})`); g.addColorStop(.45, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    if (edge) {
+      ctx.save(); M.rr(x + .75, y + .75, w - 1.5, h - 1.5, r);
+      const e = ctx.createLinearGradient(x, y, x + w * .6, y + h);
+      e.addColorStop(0, `rgba(255,255,255,${.95 * edge})`); e.addColorStop(.5, `rgba(255,255,255,${.18 * edge})`); e.addColorStop(1, `rgba(255,255,255,${.5 * edge})`);
+      ctx.strokeStyle = e; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    }
+  };
+  // Liquid-glass orb: magnifies what is under it, rim light, specular highlight, soft shadow.
+  M.lens = ({ cx, cy, r, mag = 1.35, tint = 'rgba(255,255,255,0.06)', shadow = .22, alpha = 1 }) => {
+    const { ctx } = M;
+    if (r < 1 || alpha <= 0) return;
+    const d = devBox(cx - r, cy - r, 2 * r, 2 * r, 4);
+    const img = snap(d.bx, d.by, d.bw, d.bh);
+    ctx.save(); ctx.globalAlpha *= alpha;
+    if (shadow) { ctx.save(); ctx.shadowColor = `rgba(0,0,0,${shadow})`; ctx.shadowBlur = r * .6; ctx.shadowOffsetY = r * .18; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.01)'; ctx.fill(); ctx.restore(); }
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const dcx = d.bx + d.bw / 2, dcy = d.by + d.bh / 2;
+    ctx.translate(dcx, dcy); ctx.scale(mag, mag); ctx.translate(-dcx, -dcy);
+    ctx.drawImage(img, 0, 0, d.bw, d.bh, d.bx, d.by, d.bw, d.bh);
+    ctx.restore();
+    ctx.fillStyle = tint; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    const inner = ctx.createRadialGradient(cx, cy, r * .55, cx, cy, r);
+    inner.addColorStop(0, 'rgba(255,255,255,0)'); inner.addColorStop(.85, 'rgba(255,255,255,0.10)'); inner.addColorStop(1, 'rgba(255,255,255,0.55)');
+    ctx.fillStyle = inner; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    const dk = ctx.createRadialGradient(cx + r * .25, cy + r * .35, r * .2, cx, cy, r * 1.05);
+    dk.addColorStop(0, 'rgba(0,0,0,0)'); dk.addColorStop(1, 'rgba(0,0,0,0.18)'); ctx.fillStyle = dk; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    ctx.filter = `blur(${(r * .06).toFixed(1)}px)`; ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(cx - r * .38, cy - r * .45, r * .28, r * .13, -.6, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.beginPath(); ctx.arc(cx, cy, r - .75, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+  };
+  // Glowing light orbs that drift behind glass (so the frost has colour to bend).
+  // M.orbs(t, [{c:'#ff7ab0', x:.3, y:.5, r:120}], {k})
+  M.orbs = (t, list, { k = 1, drift = 30 } = {}) => {
+    const { ctx } = M; if (k <= 0) return;
+    list.forEach((o, i) => {
+      const s = E.outBack(clamp(k * 1.2 - i * .08)), r = (o.r || 120) * s;
+      if (r <= 1) return;
+      const x = o.x * M.W + M.noise1(t * .3 + i * 3, i + 2) * drift, y = o.y * M.H + M.noise1(t * .25 + i * 5, i + 9) * drift;
+      const g = ctx.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(.35, o.c); g.addColorStop(1, M.rgba(o.c, .0));
+      ctx.save(); ctx.globalAlpha *= o.a ?? .95; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
+    });
+  };
+  // Translucent glass flower (petals with lit edges). k 0..1 grows it.
+  M.glassFlower = ({ cx, cy, r = 160, petals = 18, k = 1, rot = 0, core = '#ffffff', alpha = 1 }) => {
+    const { ctx } = M; if (k <= 0) return;
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(cx, cy); ctx.rotate(rot);
+    for (let i = 0; i < petals; i++) {
+      const kk = clamp(k * 1.3 - i / petals * .3);
+      if (kk <= 0) continue;
+      ctx.save(); ctx.rotate(i / petals * Math.PI * 2);
+      const L = r * E.outBack(kk), W2 = r * .2 * kk;
+      const g = ctx.createLinearGradient(0, -r * .3, 0, -L);
+      g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0.85)');
+      ctx.beginPath(); ctx.ellipse(0, -r * .3 - L * .4, W2, L * .45, 0, 0, 7);
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, r * .3 * E.outBack(clamp(k * 1.2)), 0, 7); ctx.fillStyle = core; ctx.fill();
     ctx.restore();
   };
 

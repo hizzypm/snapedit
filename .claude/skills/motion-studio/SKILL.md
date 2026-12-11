@@ -33,7 +33,7 @@ link yourself when given one. Nothing goes on screen that is not from the user o
 ## 3. Write the plan (show it, short)
 
 - **Style** from `references/style-library.md` (pick one main look; at most one contrast look for a
-  section change). Say which reference it comes from.
+  section change). Style H (glass) only when the user asks for glass/glassy. Say which reference it comes from.
 - **Beat sheet**: hook (first frame is already interesting: X autoplays muted), 3–6 beats,
   payoff, logo/CTA. One idea per shot, ≤ 6 words on screen per shot.
 - **Script** for explainers (voiceover text, ~150 words per minute). Write it to be heard: short
