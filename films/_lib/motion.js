@@ -227,6 +227,7 @@
       tracking = -0.025, ease = 'apple', alpha = 1, shadow = null, scaleIn = 0 } = o;
     const { parts, width } = layoutWords(str, size, weight, fam, tracking);
     let x0 = align === 'center' ? x - width / 2 : align === 'right' ? x - width : x;
+    const base = ctx.globalAlpha;                         // respect the layer/transition we are drawn in
     ctx.save(); ctx.font = font(size, weight, fam); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${tracking * size}px`;
     if (shadow) { ctx.shadowColor = shadow; ctx.shadowBlur = size * .35; }
@@ -238,7 +239,7 @@
         const ko = out != null ? M.seg(t, out + i * stagger * .4, outDur, 'inCubic') : 0;
         const a = k * (1 - ko) * alpha;
         if (a > .002) {
-          ctx.globalAlpha = a;
+          ctx.globalAlpha = a * base;
           const bl = blur * (1 - k) + blur * ko;
           ctx.filter = bl > .3 ? `blur(${bl.toFixed(1)}px)` : 'none';
           ctx.fillStyle = p.accent ? accent : color;
@@ -294,12 +295,13 @@
     const { ctx } = M;
     const { t, at = 0, every = .8, x, y, size = 120, weight = 650, color = '#fff', fam = 'display', align = 'left', gap = 1.25, ghost = .28 } = o;
     const pos = Math.max(0, (t - at) / every), i = Math.floor(pos), f = E.inOutQuint(clamp((pos - i - .55) / .45));
+    const base = ctx.globalAlpha;
     ctx.save(); ctx.font = font(size, weight, fam); ctx.textBaseline = 'middle'; ctx.textAlign = align;
     for (let d = -2; d <= 2; d++) {
       const idx = i + d; if (idx < 0 || idx >= words.length) continue;
       const off = (d - f) * size * gap, dist = Math.abs(d - f);
       const a = dist < .5 ? 1 - dist * (1 - ghost) * 2 : ghost * Math.max(0, 1.6 - dist);
-      ctx.globalAlpha = clamp(a); ctx.filter = dist > .3 ? `blur(${Math.min(8, dist * 6).toFixed(1)}px)` : 'none';
+      ctx.globalAlpha = clamp(a) * base; ctx.filter = dist > .3 ? `blur(${Math.min(8, dist * 6).toFixed(1)}px)` : 'none';
       ctx.fillStyle = color;
       ctx.save(); ctx.translate(x, y + off); const sc = dist < 1 ? 1 : .6; ctx.scale(lerp(1, sc, clamp(dist)), lerp(1, sc, clamp(dist))); ctx.fillText(words[idx], 0, 0); ctx.restore();
     }

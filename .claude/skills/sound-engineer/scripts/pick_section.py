@@ -24,10 +24,23 @@ def main():
     fps = SR / HOP
     f = flux - flux.mean()
     ac = np.correlate(f, f, 'full')[len(f) - 1:]
-    lo, hi = int(fps * 60 / 175), int(fps * 60 / 75)
-    lag = lo + int(np.argmax(ac[lo:hi])); period = lag / fps
-    bpm = 60 / period
-    if bpm < 90: bpm *= 2; period /= 2
+    # Comb score: a true tempo repeats at 1, 2 and 4 beats (the bar). Scoring the single best lag
+    # alone locks onto syncopation (e.g. 161.5 for a 120 BPM song: a dotted-eighth pattern).
+    def at(L):
+        i = int(L); fr = L - i
+        return ac[i] * (1 - fr) + ac[i + 1] * fr if i + 1 < len(ac) else 0
+    cands = np.arange(75, 175, 0.05)
+    score = [at(fps * 60 / b) + .7 * at(2 * fps * 60 / b) + .5 * at(4 * fps * 60 / b) for b in cands]
+    bpm = float(cands[int(np.argmax(score))])
+    if bpm < 90: bpm *= 2
+    # fine pass: the tempo whose beat grid, at its best phase, lands on the most onset energy
+    # across the whole song (small tempo errors add up over minutes, so this is precise to ~0.05)
+    def grid(b):
+        per = 60 / b; offs = np.arange(0, per, 1 / fps); n = np.arange(0, dur - per, per)
+        return max(flux[np.clip(((o + n) * fps).astype(int), 0, len(flux) - 1)].sum() for o in offs)
+    fine = np.arange(bpm - 2.5, bpm + 2.5, 0.05)
+    bpm = float(fine[int(np.argmax([grid(b) for b in fine]))])
+    period = 60 / bpm
     # beat phase: offset whose comb of beats collects the most onset energy
     offs = np.arange(0, period, 1 / fps)
     score = [flux[np.clip(((o + np.arange(0, dur, period)) * fps).astype(int), 0, len(flux) - 1)].sum() for o in offs]
