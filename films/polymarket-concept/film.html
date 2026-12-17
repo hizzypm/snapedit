@@ -16,6 +16,8 @@
 // Palette from polymarket.com/brand: Poly Blue #2E5CFF with black and white, mostly monochrome.
 // The name is set in plain type: no logo is reproduced. 120 BPM, bar = 2 s, music drop at 16 s.
 const BPM = 120, DUR = 60;
+// narration (Ai33pro TTS, voice: Sarah): line n starts at VO_AT[n-1] seconds
+window.VO_AT = [0.45, 4.4, 10.4, 17.2, 24.4, 32.4, 40.4, 47.95, 54.25];
 const { ctx, W, H, beat } = M.film({ duration: DUR, fps: 30, bpm: BPM });
 const E = M.ease;
 const BLUE = '#2E5CFF', INK = '#0b0b0c', PAPER = '#ffffff', MIST = '#f3f4f7', GREY = '#8b8f99',
@@ -48,7 +50,7 @@ M.cue(32, 'whoosh', { gain: -3 });
 M.cue(34.0, 'thud', { gain: 0 });
 thin(SETTLE).forEach(t => M.cue(t, 'tick', { gain: 1 }));
 M.cue(35.3, 'chime', { gain: -2 });
-M.cue(36.5, 'thud', { gain: -4 });
+M.cue(35.5, 'thud', { gain: -6 });
 M.cue(40, 'whoosh', { gain: -2 });
 for (let t = 44; t < 47.6; t += .5) M.cue(t, 'tick', { gain: 0 });
 M.cue(48, 'boom', { gain: -5 });
@@ -165,8 +167,8 @@ function sNews(t) {                       // 16–24: news breaks, the price mov
 }
 function sBook(t) {                       // 24–32: no house, people on an order book
   M.bg.solid(INK);
-  M.text('No house. You trade with *people.*', { t, at: 24.2, y: 150, size: 92, weight: 650, color: '#fff', accent: '#8fa8ff', out: 28.1, tracking: -.03 });
-  M.text('Buyers meet sellers on an *order book.*', { t, at: 28.45, y: 150, size: 92, weight: 650, color: '#fff', accent: '#8fa8ff', tracking: -.03 });
+  M.text('No house. You trade with *people.*', { t, at: 24.2, y: 150, size: 92, weight: 650, color: '#fff', accent: '#8fa8ff', out: 27.25, tracking: -.03 });
+  M.text('Buyers meet sellers on an *order book.*', { t, at: 27.6, y: 150, size: 92, weight: 650, color: '#fff', accent: '#8fa8ff', tracking: -.03 });
   const cx = W / 2, top = 300, rowH = 62;
   const k = M.seg(t, 23.9, .6, 'apple');
   M.layer({ alpha: k, y: (1 - k) * 40 }, () => {
@@ -195,8 +197,8 @@ function sBook(t) {                       // 24–32: no house, people on an ord
 }
 function sSettle(t) {                     // 32–40: resolution pays $1
   M.bg.solid(MIST);
-  line('Right call? Each share pays *$1.*', t, 32.2, 170, { out: 36.2 });
-  line('Wrong call? It pays *$0.*', t, 36.5, 170, { accent: NO });
+  line('Right call? Each share pays *$1.*', t, 32.2, 170, { out: 35.1 });
+  line('Wrong call? It pays *$0.*', t, 35.4, 170, { accent: NO });
   const w = 1080, h = 440, x = W / 2 - w / 2, y = 300;
   const k = M.seg(t, 31.8, .6, 'apple');
   M.layer({ alpha: k, y: (1 - k) * 60 }, () => {
@@ -255,16 +257,51 @@ function sEnd(t) {                        // 54–60: name, then hold still
   M.text('Unofficial concept · made by @hizzypm', { t, at: 55.8, y: H - 90, size: 30, weight: 500, color: '#8b8f99', blur: 6, fam: 'text' });
 }
 
+// ---- camera: keyframes [t, zoom, panX, panY, rot, focusX, focusY, ease]; the focus point is
+// brought to the frame centre, so a key can push in on the Yes button or follow the chart head.
+const KD = [0, 1, 0, 0, 0, W / 2, H / 2];
+const norm = k => KD.map((d, j) => k[j] ?? d).concat([k[7] || 'inOutCubic']);
+function track(t, keys) {
+  const K = keys.map(norm);
+  if (t <= K[0][0]) return K[0];
+  for (let i = 0; i < K.length - 1; i++) {
+    const a = K[i], b = K[i + 1];
+    if (t <= b[0]) { const k = M.seg(t, a[0], b[0] - a[0], b[7]); return a.map((v, j) => j === 0 || j === 7 ? v : v + (b[j] - v) * k); }
+  }
+  return K[K.length - 1];
+}
+// kicks: [at, shake px, zoom punch] that decay fast (the drop, a matched trade, the stamp)
+function cam(t, bgc, keys, fn, kicks = []) {
+  let [, z, x, y, r, fx, fy] = track(t, keys), sh = 0;
+  kicks.forEach(([at, amp, zp]) => { if (t >= at && t < at + 1.2) { const d = Math.exp(-(t - at) * 5); sh += amp * d; z *= 1 + (zp || 0) * d; } });
+  ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W / 2 + x + M.noise1(t * 17, 11) * sh, H / 2 + y + M.noise1(t * 17, 23) * sh);
+  ctx.rotate(r); ctx.scale(z, z); ctx.translate(-fx, -fy);
+  fn(); ctx.restore();
+}
+const CAM = {
+  hook:   [[0, 1.32, 0, 0, -.035], [3.2, 1.04, 0, 0, 0, W / 2, H / 2, 'outCubic'], [4.4, 1.0, 0, -30]],
+  market: [[4, 1.0], [8.3, 1.14, 0, 0, 0, 760, 520], [8.6, 1.18, 0, 0, 0, 760, 520, 'outCubic'], [10.4, 1.06, 0, 0, 0, W / 2, H / 2]],
+  equals: [[10, 1.14, 0, 0, 0, 700, H / 2 - 40], [12.6, 1.14, 0, 0, 0, 1250, H / 2 - 40], [15.6, 1.0, 0, 0, 0, W / 2, H / 2]],
+  news:   [[16, 1.25, 0, 0, .02, 400, 700], [17.2, 1.05, 0, 0, 0, 700, 600, 'outCubic'], [19.0, 1.12, 0, 0, 0, 1000, 560], [21, 1.12, 0, 0, 0, 1250, 450], [23.6, 1.0]],
+  book:   [[24, 1.2, 0, 0, .05], [26, 1.06, 0, 0, 0, W / 2, H / 2, 'outCubic'], [31.6, 1.1, 0, 0, -.015, W / 2, H / 2 + 20, 'linear']],
+  settle: [[32, 1.0], [33.8, 1.0], [34.35, 1.15, 0, 0, 0, 1100, 420, 'outBack'], [35.2, 1.15, 0, 0, 0, 1100, 420], [36.6, 1.1, 0, 0, 0, 1150, 560], [39.6, 1.0]],
+  wall:   [[40, 1.35, 0, 0, .06], [42.5, 1.0, 0, 0, 0, W / 2, H / 2, 'outCubic'], [47.6, 1.06, 0, 0, -.02, W / 2, H / 2, 'linear']],
+  blue:   [[48, 1.18], [49, 1.0, 0, 0, 0, W / 2, H / 2, 'outCubic'], [50.8, 1.04], [51.2, 1.12, 0, 0, 0, W / 2, H / 2, 'outCubic'], [54, 1.02]],
+  end:    [[54, 1.15, 0, 30], [58.2, 1.0, 0, 0, 0, W / 2, H / 2, 'outCubic']],   // then still to the end
+};
+
 const SCENES = [
-  { at: 0, dur: 4, draw: (l, t) => sHook(t) },
-  { at: 4, dur: 6, draw: (l, t) => sMarket(t), tx: 'push' },
-  { at: 10, dur: 6, draw: (l, t) => sEquals(t), txOpts: { zoom: .06 } },
-  { at: 16, dur: 8, draw: (l, t) => sNews(t), tx: 'circle' },
-  { at: 24, dur: 8, draw: (l, t) => sBook(t), tx: 'push' },
-  { at: 32, dur: 8, draw: (l, t) => sSettle(t), txOpts: { zoom: .06 } },
-  { at: 40, dur: 8, draw: (l, t) => sWall(t), tx: 'push' },
-  { at: 48, dur: 6, draw: (l, t) => sBlue(t), tx: 'circle' },
-  { at: 54, dur: 6, draw: (l, t) => sEnd(t), txOpts: { zoom: .06 } },
+  { at: 0, dur: 4, draw: (l, t) => cam(t, PAPER, CAM.hook, () => sHook(t)) },
+  { at: 4, dur: 6, draw: (l, t) => cam(t, MIST, CAM.market, () => sMarket(t), [[CLICK, 0, .03]]), tx: 'push' },
+  { at: 10, dur: 6, draw: (l, t) => cam(t, PAPER, CAM.equals, () => sEquals(t)), txOpts: { zoom: .06 } },
+  { at: 16, dur: 8, draw: (l, t) => cam(t, INK, CAM.news, () => sNews(t), [[16, 16, .04], [19.2, 5, .015]]), tx: 'circle' },
+  { at: 24, dur: 8, draw: (l, t) => cam(t, INK, CAM.book, () => sBook(t), MATCH.map(m => [m, 2, .012])), tx: 'push' },
+  { at: 32, dur: 8, draw: (l, t) => cam(t, MIST, CAM.settle, () => sSettle(t), [[34.0, 9, .02]]), txOpts: { zoom: .06 } },
+  { at: 40, dur: 8, draw: (l, t) => cam(t, MIST, CAM.wall, () => sWall(t)), tx: 'push' },
+  { at: 48, dur: 6, draw: (l, t) => cam(t, BLUE, CAM.blue, () => sBlue(t), [[48, 10, .03]]), tx: 'circle' },
+  { at: 54, dur: 6, draw: (l, t) => cam(t, INK, CAM.end, () => sEnd(t)), txOpts: { zoom: .06 } },
 ];
 M.ready(t => { M.scenes(t, SCENES, { handoff: .42 }); M.bg.grain(t, .016); });
 </script>
