@@ -15,6 +15,7 @@ Rules applied (the sound engineer's habits):
 import argparse, json, os
 
 # type: (gain dB, anchor) anchor = 'start' | 'peak' (fraction of length) | 'end'
+ALIAS = {'impact': 'boom', 'boom': 'impact', 'swoosh': 'whoosh', 'whoosh': 'swoosh', 'thud': 'boom'}
 RULES = {
     'whoosh': (-11, ('peak', 0)), 'swoosh': (-13, ('peak', 0)), 'riser': (-12, ('end', 0)),
     'impact': (-8, ('start', 0)), 'boom': (-9, ('start', 0)), 'click': (-14, ('start', 0)),
@@ -66,6 +67,9 @@ def main():
             here = [os.path.join(kdir, f) for f in sorted(os.listdir(kdir)) if f.startswith(typ + '_') and f.rsplit('.', 1)[-1] in ('mp3', 'wav')]
             takes += here
             if len(here) >= 3 and len(takes) == len(here): break
+        if not takes and typ in ALIAS:   # e.g. no 'impact' takes: use the kit's 'boom'
+            for kdir in a.sfx:
+                takes += [os.path.join(kdir, f) for f in sorted(os.listdir(kdir)) if f.startswith(ALIAS[typ] + '_') and f.rsplit('.', 1)[-1] in ('mp3', 'wav')]
         if not takes: print('missing SFX for', typ, '→ make it: ai33.py sfxkit', a.sfx[-1], '--only', typ); continue
         # typing/ticks: a seeded shuffle of the takes, so 30 letters never sound like a loop
         k = c.get('variant', (n * 7 + 3) % 9973 if typ in ('type', 'tick') else n)

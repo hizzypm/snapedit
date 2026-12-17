@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Polymarket: unofficial concept film (16:9)</title>
+<style>html,body{margin:0;background:#000;height:100%;display:flex;align-items:center;justify-content:center}canvas{max-width:100vw;max-height:100vh}</style>
+</head>
+<body>
+<canvas></canvas>
+<script src="../_lib/motion.js"></script>
+<script>
+// UNOFFICIAL concept film about Polymarket, by @hizzypm. Not affiliated with or endorsed by Polymarket.
+// Facts from docs.polymarket.com: shares trade between $0 and $1, the price reads as the implied
+// probability, winning shares pay $1 and losing shares $0, trading is peer-to-peer on an order book,
+// outcomes are settled onchain by an oracle. All markets shown are generic examples.
+// Palette from polymarket.com/brand: Poly Blue #2E5CFF with black and white, mostly monochrome.
+// The name is set in plain type: no logo is reproduced. 120 BPM, bar = 2 s, music drop at 16 s.
+const BPM = 120, DUR = 60;
+const { ctx, W, H, beat } = M.film({ duration: DUR, fps: 30, bpm: BPM });
+const E = M.ease;
+const BLUE = '#2E5CFF', INK = '#0b0b0c', PAPER = '#ffffff', MIST = '#f3f4f7', GREY = '#8b8f99',
+  YES = '#16a34a', NO = '#dc2626', YES_T = '#e8f7ee', NO_T = '#fdecec';
+
+// ---- timings
+const HOOK = M.countSchedule(41, 62, .25, 1.7, 'inOutCubic');   // 41¢ → 62¢
+const CLICK = 8.5;
+const NEWS = 18.4, JUMP = M.countSchedule(62, 81, 19.0, 1.4, 'inOutCubic');
+const MATCH = [25.5, 26.5, 27.5, 28.5, 29.5, 30.5];
+const SETTLE = M.countSchedule(81, 100, 34.25, 1.0, 'outCubic');
+const thin = (arr, gap = .07) => { const o = []; arr.forEach(t => { if (!o.length || t - o[o.length - 1] >= gap) o.push(t); }); return o; };
+
+// ---- sound cues
+thin(HOOK).forEach(t => M.cue(t, 'tick', { gain: 2 }));
+M.cue(2.0, 'pop', { gain: -3 });
+M.cue(4, 'whoosh', { gain: -3 });
+M.cue(4.3, 'pop', { gain: -2 }); M.cue(5.0, 'pop', { gain: -6 }); M.cue(5.25, 'pop', { gain: -6 });
+M.cue(CLICK, 'click', { gain: 0 });
+M.cue(10, 'swoosh', { gain: -2 });
+M.cue(10.35, 'texthit', { gain: -5 });
+M.cue(11.6, 'swell', { gain: -6 });
+M.cue(16, 'boom', { gain: -3 });
+M.cue(NEWS, 'notify', { gain: -4 });
+M.cue(19.0, 'count', { dur: 1.4, gain: -3 });
+M.cue(20.5, 'pop', { gain: -3 });
+M.cue(24, 'swoosh', { gain: -2 });
+MATCH.forEach((t, i) => M.cue(t, i % 2 ? 'pop' : 'click', { gain: -4 }));
+M.cue(32, 'whoosh', { gain: -3 });
+M.cue(34.0, 'thud', { gain: 0 });
+thin(SETTLE).forEach(t => M.cue(t, 'tick', { gain: 1 }));
+M.cue(35.3, 'chime', { gain: -2 });
+M.cue(36.5, 'thud', { gain: -4 });
+M.cue(40, 'whoosh', { gain: -2 });
+for (let t = 44; t < 47.6; t += .5) M.cue(t, 'tick', { gain: 0 });
+M.cue(48, 'boom', { gain: -5 });
+M.cue(48.3, 'texthit', { gain: -5 }); M.cue(51.0, 'texthit', { gain: -5 });
+M.cue(53.65, 'whoosh', { gain: -3 });
+M.cue(53.9, 'logo', { gain: -4 });
+M.cue(55.8, 'pop', { gain: -8 });
+
+// ---- helpers
+const tx = (s, x, y, size, weight, color, align = 'left', fam = 'display') => {
+  ctx.save(); ctx.font = M.font(size, weight, fam); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${-0.02 * size}px`; ctx.fillText(s, x, y); ctx.restore();
+};
+const line = (s, t, at, y, o = {}) => M.text(s, Object.assign({ t, at, y, size: 92, weight: 650, color: INK, accent: BLUE, tracking: -.03 }, o));
+const cents = n => n >= 100 ? '$1.00' : n + '¢';
+const countAt = (sched, from, t, dir = 1) => from + dir * sched.filter(v => v <= t).length;
+function yesNo(x, y, w, yes, no, t, pressAt = null) {
+  const bw = (w - 24) / 2, h = 96;
+  [[`Yes ${cents(yes)}`, YES, YES_T, 0], [`No ${cents(no)}`, NO, NO_T, 1]].forEach(([l, c, bg, i]) => {
+    const bx = x + i * (bw + 24);
+    let sc = 1, fill = bg, ink = c;
+    if (pressAt != null && i === 0 && t > pressAt) { const p = M.seg(t, pressAt, .25); sc = 1 - .06 * Math.sin(Math.PI * p); fill = c; ink = '#fff'; }
+    M.layer({ scale: sc, ox: bx + bw / 2, oy: y + h / 2 }, () => {
+      M.rr(bx, y, bw, h, 20); ctx.fillStyle = fill; ctx.fill();
+      tx(l, bx + bw / 2, y + h / 2 + 2, 40, 650, ink, 'center', 'text');
+    });
+  });
+}
+function marketCard(x, y, w, h, q, t, o = {}) {
+  M.card({ x, y, w, h, r: 34, fill: PAPER, shadow: .12, stroke: 'rgba(0,0,0,.05)' });
+  tx(o.tag || 'EXAMPLE MARKET', x + 52, y + 64, 24, 600, GREY, 'left', 'text');
+  tx(q, x + 52, y + 140, 54, 650, INK);
+}
+
+// ---- scenes
+function sHook(t) {                       // 0–4: a price moves before anything else
+  M.bg.solid(PAPER);
+  const v = countAt(HOOK, 41, t), k = M.seg(t, 2.6, 1.2, 'apple');
+  const bw = 1100, bx = W / 2 - bw / 2, by = H / 2 + 150;
+  M.layer({ y: -k * 40 }, () => {
+    tx(v + '¢', W / 2, H / 2 - 30, 300, 700, v >= 62 ? BLUE : INK, 'center');
+    M.rr(bx, by, bw, 16, 8); ctx.fillStyle = '#eceef2'; ctx.fill();
+    M.rr(bx, by, bw * v / 100, 16, 8); ctx.fillStyle = BLUE; ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + bw * v / 100, by + 8, 16 + 4 * Math.sin(Math.min(1, M.seg(t, 1.9, .3)) * Math.PI), 0, 7); ctx.fillStyle = BLUE; ctx.fill();
+  });
+  M.text('What is a chance worth?', { t, at: 2.0, y: 190, size: 64, weight: 600, color: GREY, out: 3.6 });
+}
+function sMarket(t) {                     // 4–10: every question has a price
+  M.bg.solid(MIST);
+  line('Every question has a *price.*', t, 4.15, 170);
+  const s = E.spring(t - 4.3, { freq: 1.3, bounce: .2 });
+  const w = 1080, h = 440, x = W / 2 - w / 2, y = 300 + (1 - s) * 80;
+  M.layer({ alpha: Math.min(1, s * 1.6) }, () => {
+    marketCard(x, y, w, h, 'Will it rain in London tomorrow?', t);
+    // sparkline
+    ctx.save(); ctx.strokeStyle = BLUE; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath();
+    const dk = M.seg(t, 4.8, 1.6, 'outCubic');
+    for (let i = 0; i <= 40 * dk; i++) { const px = x + 52 + i * 24, py = y + 250 - (Math.sin(i * .45) * 14 + i * 1.1 + M.noise1(i * .3, 2) * 16); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke(); ctx.restore();
+    tx('62% chance', x + w - 52, y + 64, 30, 650, BLUE, 'right', 'text');
+    const bk = M.seg(t, 5.0, .4, 'outBack');
+    M.layer({ alpha: bk, y: (1 - bk) * 20 }, () => yesNo(x + 52, y + h - 150, w - 104, 62, 38, t, CLICK));
+  });
+  const c = M.cursorAt(t, [{ t: 6.6, x: W * .78, y: H * .95 }, { t: CLICK - .05, x: x + 52 + 230, y: y + h - 100 }, { t: CLICK, x: x + 52 + 230, y: y + h - 100, click: true }, { t: 10, x: x + 52 + 240, y: y + h - 96 }]);
+  if (t > 6.6) M.layer({ alpha: M.seg(t, 6.6, .3) }, () => M.cursor(c));
+}
+function sEquals(t) {                     // 10–16: price = probability
+  M.bg.solid(PAPER);
+  M.camera(t, { zoom: 1 + M.seg(t, 10, 6, 'linear') * .03, breathe: .002 }, () => {
+    const k = E.spring(t - 9.75, { freq: 1.4, bounce: .2 });
+    M.layer({ alpha: Math.min(1, k * 1.6), x: (1 - k) * -60 }, () => tx('62¢', W / 2 - 330, H / 2 - 40, 230, 700, INK, 'center'));
+    M.text('=', { t, at: 10.35, x: W / 2, y: H / 2 - 50, size: 160, weight: 500, color: GREY });
+    const g = M.seg(t, 11.6, 1.5, 'inOutCubic'), gx = W / 2 + 330, gy = H / 2 - 40, r = 160;
+    if (t > 11.2) M.layer({ alpha: M.seg(t, 11.2, .4) }, () => {
+      ctx.save(); ctx.lineWidth = 30; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#eceef2'; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.stroke();
+      ctx.strokeStyle = BLUE; ctx.beginPath(); ctx.arc(gx, gy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * .62 * g); ctx.stroke(); ctx.restore();
+      tx(Math.round(62 * g) + '%', gx, gy + 4, 96, 700, BLUE, 'center');
+    });
+    M.text('A price of 62¢ means the market sees a *62%* chance.', { t, at: 13.2, y: H - 230, size: 56, weight: 600, color: INK, accent: BLUE });
+  });
+}
+function sNews(t) {                       // 16–24: news breaks, the price moves (drop)
+  M.bg.solid(INK);
+  line('News breaks. The *price moves.*', t, 16.2, 150, { color: '#fff', accent: '#8fa8ff' });
+  const x0 = 180, x1 = W - 330, yb = 840, span = 560;
+  const head = x0 + (x1 - x0) * M.seg(t, 15.8, 7.6, 'linear');
+  const v = countAt(JUMP, 62, t);
+  const valAt = px => { const tt = 15.8 + (px - x0) / (x1 - x0) * 7.6; const vv = 62 + JUMP.filter(s => s <= tt).length; return vv + M.noise1(px * .02, 4) * 2.2; };
+  ctx.save();
+  for (let gy = 0; gy <= 4; gy++) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(x0, yb - gy * span / 4, x1 - x0 + 150, 1.5); }
+  const grad = ctx.createLinearGradient(0, yb - span, 0, yb); grad.addColorStop(0, M.rgba(BLUE, .35)); grad.addColorStop(1, M.rgba(BLUE, 0));
+  ctx.beginPath(); ctx.moveTo(x0, yb);
+  for (let px = x0; px <= head; px += 6) ctx.lineTo(px, yb - (valAt(px) - 40) / 50 * span);
+  ctx.lineTo(head, yb); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath();
+  for (let px = x0; px <= head; px += 6) { const py = yb - (valAt(px) - 40) / 50 * span; px === x0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 5; ctx.stroke();
+  const hy = yb - (valAt(head) - 40) / 50 * span;
+  ctx.beginPath(); ctx.arc(head, hy, 12, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.beginPath(); ctx.arc(head, hy, 22 + 6 * Math.sin(t * 6), 0, 7); ctx.strokeStyle = M.rgba(BLUE, .5); ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  M.rr(head + 28, hy - 34, 150, 68, 34); ctx.fillStyle = BLUE; ctx.fill();
+  tx(v + '¢', head + 103, hy + 2, 38, 700, '#fff', 'center', 'text');
+  // the headline toast
+  const n = E.spring(t - NEWS, { freq: 1.6, bounce: .22 });
+  if (t > NEWS) M.layer({ y: (1 - n) * -140, alpha: Math.min(1, n * 2) * (1 - M.seg(t, 22.6, .5)) }, () => {
+    const w = 900, x = W / 2 - w / 2, y = 250;
+    M.card({ x, y, w, h: 110, r: 30, fill: '#17181c', shadow: .4, stroke: 'rgba(255,255,255,.08)' });
+    M.rr(x + 30, y + 33, 128, 44, 22); ctx.fillStyle = BLUE; ctx.fill();
+    tx('BREAKING', x + 94, y + 56, 20, 700, '#fff', 'center', 'text');
+    tx('Storm front turns toward London', x + 186, y + 57, 36, 600, '#fff', 'left', 'text');
+  });
+}
+function sBook(t) {                       // 24–32: no house, people on an order book
+  M.bg.solid(INK);
+  M.text('No house. You trade with *people.*', { t, at: 24.2, y: 150, size: 92, weight: 650, color: '#fff', accent: '#8fa8ff', out: 28.1, tracking: -.03 });
+  M.text('Buyers meet sellers on an *order book.*', { t, at: 28.45, y: 150, size: 92, weight: 650, color: '#fff', accent: '#8fa8ff', tracking: -.03 });
+  const cx = W / 2, top = 300, rowH = 62;
+  const k = M.seg(t, 23.9, .6, 'apple');
+  M.layer({ alpha: k, y: (1 - k) * 40 }, () => {
+    tx('BUY YES', cx - 120, top - 20, 24, 700, YES, 'right', 'text'); tx('SELL YES', cx + 120, top - 20, 24, 700, NO, 'left', 'text');
+    for (let i = 0; i < 8; i++) {
+      const y = top + 30 + i * rowH;
+      const wb = 160 + 380 * (.5 + .5 * Math.sin(i * 1.7 + t * 1.3 + M.noise1(t * .8, i) * 1.5)) * (1 - i * .06);
+      const wa = 160 + 380 * (.5 + .5 * Math.cos(i * 1.3 + t * 1.1 + M.noise1(t * .7, i + 9) * 1.5)) * (1 - i * .06);
+      M.rr(cx - 120 - wb, y, wb, rowH - 14, 10); ctx.fillStyle = M.rgba(YES, .22); ctx.fill();
+      M.rr(cx + 120, y, wa, rowH - 14, 10); ctx.fillStyle = M.rgba(NO, .22); ctx.fill();
+      tx((80 - i) + '¢', cx - 140, y + (rowH - 14) / 2, 26, 600, '#cfe9d9', 'right', 'mono');
+      tx((82 + i) + '¢', cx + 140, y + (rowH - 14) / 2, 26, 600, '#f3cccc', 'left', 'mono');
+    }
+    // the spread: a matched trade flashes in the middle on every beat
+    M.rr(cx - 100, top + 30, 200, rowH * 8 - 14, 24); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill();
+    tx('81¢', cx, top + 30 + (rowH * 8 - 14) / 2, 64, 700, '#fff', 'center', 'text');
+    MATCH.forEach((mt, i) => {
+      if (t < mt - .45 || t > mt + .6) return;
+      const p = M.seg(t, mt - .45, .45, 'inCubic'), side = i % 2 ? 1 : -1, y = top + 60 + ((i * 3) % 8) * rowH;
+      const from = cx + side * 640, x = from + (cx - from) * p;
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = side < 0 ? YES : NO; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx - side * (640 - 640 * p), y, 14, 0, 7); ctx.fillStyle = side < 0 ? NO : YES; ctx.fill();
+      if (t > mt) { const f = M.seg(t, mt, .6); ctx.beginPath(); ctx.arc(cx, y, 20 + f * 70, 0, 7); ctx.strokeStyle = `rgba(143,168,255,${1 - f})`; ctx.lineWidth = 4; ctx.stroke(); }
+    });
+  });
+}
+function sSettle(t) {                     // 32–40: resolution pays $1
+  M.bg.solid(MIST);
+  line('Right call? Each share pays *$1.*', t, 32.2, 170, { out: 36.2 });
+  line('Wrong call? It pays *$0.*', t, 36.5, 170, { accent: NO });
+  const w = 1080, h = 440, x = W / 2 - w / 2, y = 300;
+  const k = M.seg(t, 31.8, .6, 'apple');
+  M.layer({ alpha: k, y: (1 - k) * 60 }, () => {
+    marketCard(x, y, w, h, 'Will it rain in London tomorrow?', t);
+    const yes = Math.min(100, countAt(SETTLE, 81, t)), no = Math.max(0, 19 - SETTLE.filter(v => v <= t).length);
+    yesNo(x + 52, y + h - 150, w - 104, yes, no, t);
+    // the resolved stamp
+    const s = E.spring(t - 34.0, { freq: 2, bounce: .3 });
+    if (t > 34.0) M.layer({ scale: 1.6 - .6 * s, alpha: Math.min(1, s * 2), ox: x + w - 185, oy: y + 64, rot: -.05 }, () => {
+      M.rr(x + w - 320, y + 32, 270, 64, 16); ctx.strokeStyle = YES; ctx.lineWidth = 4; ctx.stroke();
+      tx('RESOLVED: YES', x + w - 185, y + 65, 26, 800, YES, 'center', 'text');
+    });
+  });
+  M.text('Settled onchain by an oracle.', { t, at: 38.2, y: H - 140, size: 40, weight: 500, color: GREY, blur: 10 });
+}
+const WALL = [
+  ['SPORTS', 'Will the home team win tonight?', 54], ['CRYPTO', 'Will BTC close the week higher?', 47], ['TECH', 'Will the new phone ship by June?', 72],
+  ['CULTURE', 'Will the film top the box office?', 68], ['WEATHER', 'Will it snow on New Year’s Eve?', 23], ['POLITICS', 'Will the bill pass this year?', 31],
+  ['ECONOMY', 'Will rates be cut next month?', 58], ['SCIENCE', 'Will the launch go on schedule?', 81], ['GAMING', 'Will the sequel release this year?', 39],
+];
+function sWall(t) {                       // 40–48: markets on almost anything
+  M.bg.solid(MIST);
+  const cw = 560, ch = 230, gap = 34;
+  M.layer({ rot: -.06, ox: W / 2, oy: H / 2, scale: 1.12 }, () => {
+    for (let row = 0; row < 4; row++) {
+      const dir = row % 2 ? 1 : -1, speed = 120 + row * 25, off = ((t - 40) * speed * dir) % (cw + gap);
+      for (let col = -1; col < 5; col++) {
+        const [tag, q, p0] = WALL[(row * 4 + col + 18) % WALL.length];
+        const x = -200 + col * (cw + gap) + off, y = 40 + row * (ch + gap);
+        const p = t > 44 ? p0 + Math.round(M.noise1(t * 2 + row * 7 + col, 3) * 6) : p0;
+        M.card({ x, y, w: cw, h: ch, r: 28, fill: PAPER, shadow: .08 });
+        tx(tag, x + 36, y + 46, 20, 700, GREY, 'left', 'text');
+        tx(q, x + 36, y + 104, 30, 650, INK, 'left', 'text');
+        M.rr(x + 36, y + 150, cw - 72, 12, 6); ctx.fillStyle = '#eceef2'; ctx.fill();
+        M.rr(x + 36, y + 150, (cw - 72) * p / 100, 12, 6); ctx.fillStyle = BLUE; ctx.fill();
+        tx(p + '%', x + cw - 36, y + 46, 26, 700, BLUE, 'right', 'text');
+      }
+    }
+  });
+  const b = M.seg(t, 40.3, .5, 'apple');
+  M.layer({ alpha: b }, () => { const bw = 1200, bh = 170; M.card({ x: W / 2 - bw / 2, y: H / 2 - bh / 2, w: bw, h: bh, r: bh / 2, fill: INK, shadow: .3 }); });
+  M.text('Markets on almost *anything.*', { t, at: 40.5, y: H / 2, size: 84, weight: 650, color: '#fff', accent: '#8fa8ff', tracking: -.03 });
+}
+function sBlue(t) {                       // 48–54: the brand moment
+  M.bg.solid(BLUE);
+  M.camera(t, { zoom: 1 + M.seg(t, 48, 6, 'linear') * .04, breathe: .002 }, () => {
+    M.text('Trade what you *know.*', { t, at: 47.75, y: H / 2, size: 130, weight: 700, color: '#fff', accent: '#ffffff', out: 50.7, tracking: -.035 });
+    M.text('Watch the world’s odds move.', { t, at: 51.0, y: H / 2, size: 110, weight: 700, color: '#fff', tracking: -.035 });
+  });
+}
+function sEnd(t) {                        // 54–60: name, then hold still
+  M.bg.solid(INK);
+  M.text('Polymarket', { t, at: 53.75, y: H / 2 - 20, size: 150, weight: 700, color: '#fff', by: 'char', stagger: .03, tracking: -.035 });
+  M.text('The prediction market', { t, at: 55.0, y: H / 2 + 100, size: 44, weight: 500, color: '#9aa0ac', blur: 8 });
+  const k = M.seg(t, 54.6, .5); M.rr(W / 2 - 40, H / 2 - 150, 80, 8, 4); ctx.fillStyle = M.rgba(BLUE, k); ctx.fill();
+  M.text('Unofficial concept · made by @hizzypm', { t, at: 55.8, y: H - 90, size: 30, weight: 500, color: '#8b8f99', blur: 6, fam: 'text' });
+}
+
+const SCENES = [
+  { at: 0, dur: 4, draw: (l, t) => sHook(t) },
+  { at: 4, dur: 6, draw: (l, t) => sMarket(t), tx: 'push' },
+  { at: 10, dur: 6, draw: (l, t) => sEquals(t), txOpts: { zoom: .06 } },
+  { at: 16, dur: 8, draw: (l, t) => sNews(t), tx: 'circle' },
+  { at: 24, dur: 8, draw: (l, t) => sBook(t), tx: 'push' },
+  { at: 32, dur: 8, draw: (l, t) => sSettle(t), txOpts: { zoom: .06 } },
+  { at: 40, dur: 8, draw: (l, t) => sWall(t), tx: 'push' },
+  { at: 48, dur: 6, draw: (l, t) => sBlue(t), tx: 'circle' },
+  { at: 54, dur: 6, draw: (l, t) => sEnd(t), txOpts: { zoom: .06 } },
+];
+M.ready(t => { M.scenes(t, SCENES, { handoff: .42 }); M.bg.grain(t, .016); });
+</script>
+</body>
+</html>
