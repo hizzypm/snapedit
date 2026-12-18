@@ -12,9 +12,10 @@ Rules applied (the sound engineer's habits):
   * Minimum 0.12 s between non-typing SFX; extras are dropped (busy = cheap).
   * Gains per type keep SFX under the music and voice, never on top of them.
 """
-import argparse, json, os
+import argparse, json, os, random
 
 # type: (gain dB, anchor) anchor = 'start' | 'peak' (fraction of length) | 'end'
+RNG, LAST = {}, {}
 ALIAS = {'impact': 'boom', 'boom': 'impact', 'swoosh': 'whoosh', 'whoosh': 'swoosh', 'thud': 'boom'}
 RULES = {
     'whoosh': (-11, ('peak', 0)), 'swoosh': (-13, ('peak', 0)), 'riser': (-12, ('end', 0)),
@@ -71,8 +72,16 @@ def main():
             for kdir in a.sfx:
                 takes += [os.path.join(kdir, f) for f in sorted(os.listdir(kdir)) if f.startswith(ALIAS[typ] + '_') and f.rsplit('.', 1)[-1] in ('mp3', 'wav')]
         if not takes: print('missing SFX for', typ, '→ make it: ai33.py sfxkit', a.sfx[-1], '--only', typ); continue
-        # typing/ticks: a seeded shuffle of the takes, so 30 letters never sound like a loop
-        k = c.get('variant', (n * 7 + 3) % 9973 if typ in ('type', 'tick') else n)
+        # typing/ticks: a seeded random take, never the same one twice in a row, so 30 letters or
+        # a counter never sound like a loop (the old (n*7+3) stride stuck on one take when a kit had 7).
+        # Everything else cycles through every take in order, so all of the user's sounds get played.
+        if 'variant' in c: k = c['variant']
+        elif typ in ('type', 'tick'):
+            r = RNG.setdefault(typ, random.Random(sum(map(ord, typ)) * 7919))
+            k = r.randrange(len(takes))
+            if len(takes) > 1 and k == LAST.get(typ): k = (k + 1 + r.randrange(len(takes) - 1)) % len(takes)
+            LAST[typ] = k
+        else: k = n
         path = takes[k % len(takes)]
         gain, (anchor, frac) = RULES[typ]
         onset, peak, end = shape(path)

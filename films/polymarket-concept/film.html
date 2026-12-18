@@ -32,22 +32,25 @@ const SETTLE = M.countSchedule(81, 100, 34.25, 1.0, 'outCubic');
 const thin = (arr, gap = .07) => { const o = []; arr.forEach(t => { if (!o.length || t - o[o.length - 1] >= gap) o.push(t); }); return o; };
 
 // ---- sound cues
+M.cue(.2, 'ratchet', { gain: -4 });
 thin(HOOK).forEach(t => M.cue(t, 'tick', { gain: 2 }));
 M.cue(2.0, 'pop', { gain: -3 });
 M.cue(4, 'whoosh', { gain: -3 });
-M.cue(4.3, 'pop', { gain: -2 }); M.cue(5.0, 'pop', { gain: -6 }); M.cue(5.25, 'pop', { gain: -6 });
+M.cue(4.3, 'pop', { gain: -2 }); M.cue(5.0, 'click', { gain: -4 }); M.cue(5.25, 'click', { gain: -4 });
 M.cue(CLICK, 'click', { gain: 0 });
 M.cue(10, 'swoosh', { gain: -2 });
 M.cue(10.35, 'texthit', { gain: -5 });
 M.cue(11.6, 'swell', { gain: -6 });
 M.cue(16, 'boom', { gain: -3 });
 M.cue(NEWS, 'notify', { gain: -4 });
+M.cue(18.85, 'ratchet', { gain: -4 });
 M.cue(19.0, 'count', { dur: 1.4, gain: -3 });
 M.cue(20.5, 'pop', { gain: -3 });
 M.cue(24, 'swoosh', { gain: -2 });
-MATCH.forEach((t, i) => M.cue(t, i % 2 ? 'pop' : 'click', { gain: -4 }));
+MATCH.forEach(t => M.cue(t, 'click', { gain: -3 }));
 M.cue(32, 'whoosh', { gain: -3 });
 M.cue(34.0, 'thud', { gain: 0 });
+M.cue(34.15, 'ratchet', { gain: -4 });
 thin(SETTLE).forEach(t => M.cue(t, 'tick', { gain: 1 }));
 M.cue(35.3, 'chime', { gain: -2 });
 M.cue(35.5, 'thud', { gain: -6 });
