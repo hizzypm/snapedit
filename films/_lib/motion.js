@@ -537,6 +537,8 @@
       const { ctx } = M, r = E.inOutQuint(k) * Math.hypot(M.W, M.H);
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip(); drawB(); ctx.restore();
     },
+    // Hard cut at the handoff's midpoint (brand-sizzle style: every cut gets a click).
+    cut(k, drawA, drawB) { (k < .5 ? drawA : drawB)(); },
     // Directional push with motion blur.
     push(k, drawA, drawB, { dir = -1, blur = 30 } = {}) {
       const e = E.inOutQuint(k), b = Math.sin(k * Math.PI) * blur;

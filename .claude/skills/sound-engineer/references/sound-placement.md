@@ -43,3 +43,9 @@ not. Run `sound_map.py ref.mp4 -o dir` on any new reference to measure it the sa
 | `whoosh` / `swoosh` | air | transitions, dissolves, slides |
 
 All come from Ai33pro (`ai33.py sfxkit <dir> --only droplet,swell,chime,thud,sparkle`), never from code.
+
+## Brand sizzle (ref: Polymarket sizzle, 8.2 s) — see style S
+- A click on every hard cut, on the frame. Ticks on every roller step. 70–90 events per 10 s in the sizzle.
+- Chop the music with the cuts: `"chop": [cut times], "chop_on": .6` in the sheet's music block (mix.py).
+- Use every sound in the user's Drive folders across a film: each type cycles through all of its takes, so
+  give a type at least as many cues as it has takes (7 clicks → 7+ click cues).

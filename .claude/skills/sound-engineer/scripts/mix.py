@@ -71,6 +71,15 @@ def main():
         fi, fo = int(m.get('fade_in', .05) * SR), int(m.get('fade_out', 1.2) * SR)
         if fi: music_bus[:fi] *= np.linspace(0, 1, fi)[:, None]
         if fo: music_bus[-fo:] *= np.linspace(1, 0, fo)[:, None]
+        # stutter: the music is chopped with the picture (brand-sizzle reference). 'chop' lists cut
+        # times; after each cut the music plays for 'chop_on' of the gap, then drops out until the next.
+        chop = sorted(m.get('chop', []))
+        for c0, c1 in zip(chop, chop[1:]):
+            g0, g1 = int((c0 + (c1 - c0) * m.get('chop_on', .6)) * SR), int(c1 * SR)
+            f = int(.006 * SR)
+            if g1 - g0 > 2 * f:
+                music_bus[g0:g0 + f] *= np.linspace(1, 0, f)[:, None]; music_bus[g0 + f:g1 - f] = 0
+                music_bus[g1 - f:g1] *= np.linspace(0, 1, f)[:, None]
         if S.get('vo') and m.get('duck_db', 10):
             e = envelope(vo_bus)[:n]; e = np.pad(e, (0, n - len(e)))
             music_bus *= (1 - e * (1 - db(-m['duck_db'])))[:, None]

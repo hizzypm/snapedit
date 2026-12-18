@@ -75,6 +75,25 @@ Not a default: use it only when the user says glass/glassy. Everything else abov
   a click per letter, rising water blips for glass, chimes on completion, soft thuds.
 - Demo: `films/demo-glass/film.html`.
 
+## S. Brand sizzle (DEFAULT for any brand / product / launch film) — ref: Polymarket brand sizzle (8.2 s)
+The user's standard for brand films. Use it without being asked; they should never have to resend it.
+- **Picture:** one anchor element locked dead-centre (the ref used the logo; we use a story element such
+  as a price chip, never a brand's logo). Around it, hard cuts through many contexts: white, a colour
+  flash, a nav pill row, a dark order-book/trade UI, a phone frame, a dock, a light chart, a chat, a card
+  grid, a dark chart, a dark nav. The anchor pops (1.07 → 1) on every cut.
+- **Rhythm:** cuts start fast and slow down: 8 cuts at 0.25 s (8th notes), then 0.5 s, then hold
+  (ref: 15 cuts in 3.5 s). No wipes or blur transitions: `M.scenes(..., {handoff: .02, style: 'cut'})`.
+- **Roller:** category words step vertically past the anchor, with a gap at the anchor and edge fade;
+  steps slow down like a slot machine; one tick per step.
+- **End:** rings pulse out from the anchor, the anchor shrinks away, the name resolves on black with a
+  blue glow, then holds still at least 2 s.
+- **Sound (measured with sound_map.py):** 88 events per 10 s in the sizzle; a click on every cut (median
+  -9 ms, i.e. on the frame), ticks on every roller step, a few whooshes, droplets on the rings, a low boom
+  tail under the name. **The music is chopped with the picture:** after each cut it plays about 60% of the
+  gap and then drops out (sheet `music.chop` = cut times, `chop_on` 0.6). Content scenes between sizzles
+  still get a sound on every move and a click on every cut.
+- Film: `films/polymarket-concept/film.html` (sSizzle, sCards, sRoller, sRings).
+
 ## Measured sound of the references (analyze_audio.py)
 | Ref | Loudness | Tempo | Events/s | Cuts on a hit |
 |---|---|---|---|---|
